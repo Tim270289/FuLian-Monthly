@@ -29,6 +29,9 @@ async function Guard({ children }: { children: ReactNode }) {
           <Link href="/admin" className="font-semibold text-[#f3d9a4]">
             月刊後台
           </Link>
+          <Link href="/admin/issues" className="hover:text-white">
+            月刊編輯
+          </Link>
           <Link href="/admin/members" className="hover:text-white">
             會員總名單
           </Link>

@@ -8,15 +8,17 @@ import IssueStats from "@/components/IssueStats";
 import ReaderThemeToggle from "@/components/ReaderThemeToggle";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
-import { issues, ogImageOf, pagesOf } from "@/data/issues";
+import { issues as pdfIssues } from "@/data/issues";
+import { getReaderIssue } from "@/lib/issues";
 
 export function generateStaticParams() {
-  return issues.map((issue) => ({ id: issue.id }));
+  // 線上發布的期別不在這裡，會在第一次被開啟時產生
+  return pdfIssues.map((issue) => ({ id: issue.id }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/issues/[id]">): Promise<Metadata> {
   const { id } = await params;
-  const issue = issues.find((i) => i.id === id);
+  const issue = await getReaderIssue(id);
   if (!issue) return { title: "富聯商務月刊" };
 
   const title = `${issue.title}｜富聯商務月刊`;
@@ -31,21 +33,21 @@ export async function generateMetadata({ params }: PageProps<"/issues/[id]">): P
       title,
       description,
       url: `/issues/${issue.id}`,
-      images: [{ url: ogImageOf(issue), width: 1200, height: 630 }],
+      images: [{ url: issue.og, width: 1200, height: 630 }],
     },
   };
 }
 
 async function IssueReader({ params }: { params: PageProps<"/issues/[id]">["params"] }) {
   const { id } = await params;
-  const issue = issues.find((i) => i.id === id);
+  const issue = await getReaderIssue(id);
   if (!issue) notFound();
 
   return (
     <>
       <h1 className="mb-3 text-center text-2xl font-bold text-stone-900 dark:text-stone-100">{issue.title}</h1>
       <IssueStats issueId={issue.id} />
-      <FlipBook pages={pagesOf(issue)} />
+      <FlipBook pages={issue.pages} />
       {issue.credits && issue.credits.length > 0 && <IssueCredits credits={issue.credits} />}
     </>
   );

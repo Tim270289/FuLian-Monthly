@@ -4,7 +4,8 @@ import IssueLikeCount from "@/components/IssueLikeCount";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import SiteViews from "@/components/SiteViews";
-import { coverOf, issues, type Issue } from "@/data/issues";
+import type { ReaderIssue as Issue } from "@/lib/issue-types";
+import { getReaderIssues } from "@/lib/issues";
 
 // 桌機版第一排的封面數量，這些封面優先載入
 const FIRST_ROW = 5;
@@ -15,12 +16,13 @@ const DEFAULT_SUMMARY = "收錄富聯的商務故事、活動情報與會員動�
 function LatestIssue({ issue }: { issue: Issue }) {
   const href = `/issues/${issue.id}`;
   const editor = issue.credits?.find((c) => c.role === "總編輯");
+  const cover = issue.cover;
 
   return (
     <section className="relative overflow-hidden bg-[#132433] text-white">
       {/* 背景：模糊放大的封面，營造氛圍 */}
       <Image
-        src={coverOf(issue)}
+        src={cover}
         alt=""
         fill
         sizes="100vw"
@@ -42,7 +44,7 @@ function LatestIssue({ issue }: { issue: Issue }) {
             {issue.summary ?? DEFAULT_SUMMARY}
           </p>
           <p className="mt-4 text-sm text-white/60">
-            共 {issue.pages} 頁
+            共 {issue.pages.length} 頁
             {editor && `・總編輯 ${editor.name}`}
           </p>
           <Link
@@ -57,7 +59,7 @@ function LatestIssue({ issue }: { issue: Issue }) {
         <Link href={href} className="group order-1 mx-auto block w-56 sm:w-64 md:order-2 md:w-72 lg:w-80">
           <div className="relative aspect-[3/4] overflow-hidden rounded-md shadow-2xl ring-1 ring-white/20 transition group-hover:-translate-y-1">
             <Image
-              src={coverOf(issue)}
+              src={cover}
               alt={`${issue.title} 封面`}
               fill
               sizes="(min-width: 1024px) 320px, (min-width: 768px) 288px, 256px"
@@ -78,7 +80,7 @@ function IssueCard({ issue, isLatest, eager }: { issue: Issue; isLatest: boolean
       <Link href={`/issues/${issue.id}`} className="group block">
         <div className="relative aspect-[3/4] overflow-hidden rounded-md bg-stone-100 shadow-sm ring-1 ring-stone-200 transition dark:bg-stone-800 dark:ring-stone-700 group-hover:-translate-y-1 group-hover:shadow-lg">
           <Image
-            src={coverOf(issue)}
+            src={issue.cover}
             alt={`${issue.title} 封面`}
             fill
             sizes="(min-width: 1024px) 20vw, (min-width: 640px) 30vw, 45vw"
@@ -98,7 +100,8 @@ function IssueCard({ issue, isLatest, eager }: { issue: Issue; isLatest: boolean
   );
 }
 
-export default function Home() {
+export default async function Home() {
+  const issues = await getReaderIssues();
   const latest = issues[0];
 
   return (

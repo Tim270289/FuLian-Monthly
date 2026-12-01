@@ -15,11 +15,11 @@ const LOCAL_DIR = path.join(process.cwd(), "public", "uploads");
 
 export const photoStorageAvailable = hasBlob || process.env.NODE_ENV !== "production";
 
-/** 存一張 PNG，回傳可直接顯示的網址 */
-export async function savePhoto(file: File, folder: string): Promise<string> {
-  const name = `${folder}/${randomUUID()}.png`;
+/** 存一張圖（預設 PNG），回傳可直接顯示的網址 */
+export async function savePhoto(file: File, folder: string, ext: "png" | "jpg" = "png"): Promise<string> {
+  const name = `${folder}/${randomUUID()}.${ext}`;
   if (hasBlob) {
-    const blob = await put(name, file, { access: "public", contentType: "image/png" });
+    const blob = await put(name, file, { access: "public", contentType: ext === "png" ? "image/png" : "image/jpeg" });
     return blob.url;
   }
   if (!photoStorageAvailable) throw new Error("尚未設定照片儲存空間（Vercel Blob），無法上傳照片");

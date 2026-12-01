@@ -1,0 +1,233 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useState, useTransition } from "react";
+import { addPage, deleteIssue, deletePage, movePage, savePage, unpublishIssue, updateIssueMeta, type Result } from "@/app/admin/issues/actions";
+import { MODULES, moduleLabel, type IssuePage, type OnlineIssue } from "@/lib/issue-types";
+import type { Member } from "@/lib/members";
+import { renderIssuePages } from "@/magazine/render";
+import { cardClass, inputClass, primaryButton, secondaryButton } from "../ui";
+import { HighlightsEditor, ImageEditor, RosterEditor } from "./PageEditors";
+import Publisher from "./Publisher";
+import ScaledPage from "./ScaledPage";
+
+const small = `${secondaryButton} !px-2 !py-1 !text-xs`;
+
+type Props = { issue: OnlineIssue; members: Member[]; chains: string[]; colors: Record<string, string> };
+
+export default function IssueEditor({ issue, members, chains, colors }: Props) {
+  const [selected, setSelected] = useState(issue.pages[0]?.id ?? "");
+  const [drafts, setDrafts] = useState<Record<string, IssuePage>>({});
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+
+  const ctx = useMemo(() => ({ members, chains, colors }), [members, chains, colors]);
+  // 預覽用：未儲存的修改也套上去
+  const draftPages = issue.pages.map((p) => drafts[p.id] ?? p);
+  const rendered = useMemo(() => renderIssuePages(draftPages, ctx), [draftPages, ctx]);
+  const savedRendered = useMemo(() => renderIssuePages(issue.pages, ctx), [issue.pages, ctx]);
+  const page = draftPages.find((p) => p.id === selected);
+  const dirty = Object.keys(drafts).length > 0;
+
+  const run = (task: () => Promise<Result | void>) =>
+    start(async () => {
+      setError(null);
+      const result = await task().catch((e: Error) => ({ error: e.message }));
+      if (result && "error" in result && result.error) setError(result.error);
+    });
+
+  const change = (p: IssuePage) => setDrafts((d) => ({ ...d, [p.id]: p }));
+  const save = () =>
+    run(async () => {
+      for (const p of Object.values(drafts)) {
+        const result = await savePage(issue.id, p);
+        if (result.error) return result;
+      }
+      setDrafts({});
+    });
+
+  const editorProps = { members, chains, issueId: issue.id };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="text-2xl font-bold text-stone-900 dark:text-stone-100">{issue.title}</h1>
+        <span className={`rounded-full px-2 py-0.5 text-xs ${issue.published ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300" : "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300"}`}>
+          {issue.published ? "已發布" : "草稿"}
+        </span>
+        <span className="flex-1" />
+        {issue.published && (
+          <>
+            <Link href={`/issues/${issue.id}`} target="_blank" className={secondaryButton}>
+              前台查看
+            </Link>
+            <button type="button" className={secondaryButton} onClick={() => confirm("取消發布？首頁會移除這一期。") && run(() => unpublishIssue(issue.id))}>
+              取消發布
+            </button>
+          </>
+        )}
+        <Publisher issueId={issue.id} pages={savedRendered} published={!!issue.published} disabled={dirty ? "還有未儲存的修改，請先儲存" : undefined} />
+      </div>
+      {issue.published && <p className="-mt-4 text-xs text-stone-500">修改內容後要按「更新發布」，讀者才會看到新版本。</p>}
+      {error && <p className="text-sm text-red-600">{error}</p>}
+
+      <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
+        {/* 左：頁面清單 */}
+        <aside className="space-y-3">
+          <ol className={`space-y-2 ${pending ? "opacity-60" : ""}`}>
+            {draftPages.map((p, i) => {
+              const thumbs = rendered.filter((r) => r.sourceId === p.id);
+              return (
+                <li
+                  key={p.id}
+                  className={`flex gap-3 rounded-lg p-2 ring-1 transition ${p.id === selected ? "bg-[#fbf5e8] ring-[#b8913f] dark:bg-[#2a2418]" : "bg-white ring-stone-200 dark:bg-stone-900 dark:ring-stone-800"} ${p.hidden ? "opacity-50" : ""}`}
+                >
+                  <button type="button" onClick={() => setSelected(p.id)} className="shrink-0" aria-label={`編輯第 ${i + 1} 項`}>
+                    {thumbs[0] ? <ScaledPage width={64}>{thumbs[0].node}</ScaledPage> : <div className="flex h-[85px] w-16 items-center justify-center bg-stone-100 text-[10px] text-stone-400">已隱藏</div>}
+                  </button>
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <button type="button" onClick={() => setSelected(p.id)} className="text-left text-sm font-semibold text-stone-900 dark:text-stone-100">
+                      {moduleLabel(p.module)}
+                      {thumbs.length > 1 && <span className="ml-1 font-normal text-stone-500">×{thumbs.length} 頁</span>}
+                      {drafts[p.id] && <span className="ml-1 text-xs font-normal text-amber-600">未儲存</span>}
+                    </button>
+                    <div className="mt-auto flex flex-wrap gap-1 pt-1">
+                      <button type="button" className={small} disabled={i === 0} onClick={() => run(() => movePage(issue.id, p.id, -1))}>↑</button>
+                      <button type="button" className={small} disabled={i === draftPages.length - 1} onClick={() => run(() => movePage(issue.id, p.id, 1))}>↓</button>
+                      <button type="button" className={small} onClick={() => run(() => savePage(issue.id, { ...p, hidden: !p.hidden }))}>{p.hidden ? "顯示" : "隱藏"}</button>
+                      <button type="button" className={`${small} text-red-600`} onClick={() => confirm(`刪除「${moduleLabel(p.module)}」這一頁？`) && run(() => deletePage(issue.id, p.id))}>
+                        刪除
+                      </button>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+          <div className={cardClass}>
+            <p className="mb-2 text-sm font-semibold text-stone-800 dark:text-stone-200">新增頁面</p>
+            <div className="space-y-1.5">
+              {MODULES.map((m) => (
+                <button key={m.key} type="button" title={m.desc} onClick={() => run(() => addPage(issue.id, m.key))} className={`${secondaryButton} block w-full text-left`}>
+                  ＋ {m.label}
+                  <span className="block text-xs text-stone-500">{m.desc}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+          <MetaEditor issue={issue} />
+          {!issue.published && (
+            <button type="button" className={`${small} text-red-600`} onClick={() => confirm(`刪除整期「${issue.title}」？無法復原。`) && run(() => deleteIssue(issue.id))}>
+              刪除這一期
+            </button>
+          )}
+        </aside>
+
+        {/* 右：編輯＋預覽 */}
+        {page ? (
+          <section className="grid gap-6 xl:grid-cols-[minmax(320px,420px)_1fr]">
+            <div className={`${cardClass} h-fit space-y-4`}>
+              <div className="flex items-center justify-between">
+                <h2 className="text-lg font-semibold text-stone-900 dark:text-stone-100">{moduleLabel(page.module)}</h2>
+                <div className="flex gap-2">
+                  {drafts[page.id] && (
+                    <button type="button" className={secondaryButton} onClick={() =>
+                        setDrafts((d) => {
+                          const next = { ...d };
+                          delete next[page.id];
+                          return next;
+                        })
+                      }>
+                      還原
+                    </button>
+                  )}
+                  <button type="button" disabled={!dirty || pending} onClick={save} className={primaryButton}>
+                    {pending ? "儲存中…" : "儲存"}
+                  </button>
+                </div>
+              </div>
+              {page.module === "image" && <ImageEditor page={page} onChange={change} {...editorProps} />}
+              {page.module === "highlights" && <HighlightsEditor page={page} onChange={change} {...editorProps} />}
+              {page.module === "roster" && <RosterEditor page={page} onChange={change} {...editorProps} />}
+            </div>
+            <div className="space-y-4">
+              {rendered
+                .filter((r) => r.sourceId === page.id)
+                .map((r) => (
+                  <figure key={r.key}>
+                    <figcaption className="mb-1 text-xs text-stone-500">
+                      第 {rendered.indexOf(r) + 1} 頁・{r.label}
+                    </figcaption>
+                    <ScaledPage width={520}>{r.node}</ScaledPage>
+                  </figure>
+                ))}
+              {page.hidden && <p className="text-sm text-stone-500">這一頁已隱藏，不會出現在月刊裡。</p>}
+            </div>
+          </section>
+        ) : (
+          <p className="text-stone-500">左邊選一頁開始編輯，或新增頁面。</p>
+        )}
+      </div>
+
+      {/* 整本預覽 */}
+      <section>
+        <h2 className="mb-3 text-lg font-semibold text-stone-900 dark:text-stone-100">整本預覽（共 {rendered.length} 頁）</h2>
+        <div className="flex flex-wrap gap-3">
+          {rendered.map((r, i) => (
+            <button key={r.key} type="button" onClick={() => setSelected(r.sourceId)} className="text-left">
+              <ScaledPage width={150}>{r.node}</ScaledPage>
+              <span className="mt-1 block text-[11px] text-stone-500">
+                {i + 1}・{r.label}
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function MetaEditor({ issue }: { issue: OnlineIssue }) {
+  const [title, setTitle] = useState(issue.title);
+  const [summary, setSummary] = useState(issue.summary ?? "");
+  const [credits, setCredits] = useState(issue.credits.map((c) => [c.role, c.name, c.note ?? ""].join("｜")).join("\n"));
+  const [state, setState] = useState<string | null>(null);
+  return (
+    <details className={cardClass}>
+      <summary className="cursor-pointer text-sm font-semibold text-stone-800 dark:text-stone-200">刊名・簡介・製作團隊</summary>
+      <div className="mt-3 space-y-3">
+        <label className="block">
+          <span className="mb-1 block text-xs text-stone-500">刊名</span>
+          <input value={title} onChange={(e) => setTitle(e.target.value)} className={inputClass} />
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-xs text-stone-500">首頁簡介（選填）</span>
+          <textarea rows={3} value={summary} onChange={(e) => setSummary(e.target.value)} className={inputClass} />
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-xs text-stone-500">製作團隊，一行一位：職稱｜姓名｜說明</span>
+          <textarea rows={3} value={credits} onChange={(e) => setCredits(e.target.value)} className={inputClass} />
+        </label>
+        <button
+          type="button"
+          className={primaryButton}
+          onClick={async () => {
+            setState("儲存中…");
+            const result = await updateIssueMeta(issue.id, {
+              title,
+              summary,
+              credits: credits
+                .split("\n")
+                .map((line) => line.split(/[｜|]/).map((s) => s.trim()))
+                .map(([role = "", name = "", note]) => ({ role, name, note: note || undefined })),
+            });
+            setState(result.error ?? "已儲存");
+          }}
+        >
+          儲存
+        </button>
+        {state && <span className="ml-2 text-xs text-stone-500">{state}</span>}
+      </div>
+    </details>
+  );
+}
