@@ -1,11 +1,14 @@
 // 把一期的頁面設定展開成實際的月刊頁（會員夥伴可能展開成好幾頁），後台預覽與發布轉圖共用
 import type { ReactNode } from "react";
-import { moduleLabel, type IssuePage } from "@/lib/issue-types";
+import { moduleLabel, type Credit, type IssuePage } from "@/lib/issue-types";
 import type { Member } from "@/lib/members";
+import BackCoverPage from "./pages/BackCover";
 import CoverPageView from "./pages/Cover";
 import DynamicsPage from "./pages/Dynamics";
 import EventsPage from "./pages/Events";
 import HighlightsPage from "./pages/Highlights";
+import GraduatesPage from "./pages/Graduates";
+import LeadershipPage from "./pages/Leadership";
 import RenewalsPage from "./pages/Renewals";
 import StoriesPage from "./pages/Stories";
 import TalksPage from "./pages/Talks";
@@ -13,8 +16,11 @@ import ImagePageView from "./pages/ImagePageView";
 import RosterPage from "./pages/Roster";
 import { layoutRoster } from "./roster-layout";
 
-export type RenderContext = { members: Member[]; chains: string[]; colors: Record<string, string> };
+export type RenderContext = { members: Member[]; chains: string[]; colors: Record<string, string>; credits?: Credit[] };
 export type RenderedPage = { key: string; sourceId: string; label: string; node: ReactNode };
+
+/** 每 size 個一組（至少一組，讓空白模組也有一頁預覽） */
+const chunk = <T,>(list: T[], size: number) => (list.length === 0 ? [[]] : Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, i * size + size)));
 
 export function renderIssuePages(pages: IssuePage[], ctx: RenderContext): RenderedPage[] {
   const byId = new Map(ctx.members.map((m) => [m.id, m]));
@@ -32,12 +38,35 @@ export function renderIssuePages(pages: IssuePage[], ctx: RenderContext): Render
       case "cover":
         one(<CoverPageView data={page.data} />);
         break;
+      case "backcover":
+        one(<BackCoverPage data={page.data} credits={ctx.credits ?? []} />);
+        break;
       case "highlights":
         one(<HighlightsPage data={page.data} members={byId} pageNumber={number()} />);
         break;
+      case "graduates":
       case "renewals":
-        one(<RenewalsPage data={page.data} members={byId} pageNumber={number()} />);
+      case "leadership": {
+        // 這三種人多時會自動分頁
+        const p = page;
+        const groups =
+          p.module === "graduates" ? chunk(p.data.graduates, 3) : p.module === "renewals" ? chunk(p.data.renewals, 12) : chunk(p.data.leaders, 4);
+        groups.forEach((group, i) => {
+          const pageNumber = number();
+          const title = p.module === "graduates" ? p.data.title : p.module === "renewals" ? p.data.renewalsTitle : p.data.title;
+          const shown = i > 0 && p.module !== "leadership" ? `${title}（續）` : title;
+          const node =
+            p.module === "graduates" ? (
+              <GraduatesPage title={shown} graduates={group as typeof p.data.graduates} members={byId} pageNumber={pageNumber} />
+            ) : p.module === "renewals" ? (
+              <RenewalsPage title={shown} renewals={group as typeof p.data.renewals} members={byId} pageNumber={pageNumber} />
+            ) : (
+              <LeadershipPage title={title} leaders={group as typeof p.data.leaders} members={byId} showHeader={i === 0} pageNumber={pageNumber} />
+            );
+          out.push({ key: `${p.id}-${i}`, sourceId: p.id, label: `${moduleLabel(p.module)}${i > 0 ? `（第 ${i + 1} 頁）` : ""}`, node });
+        });
         break;
+      }
       case "stories":
         one(<StoriesPage data={page.data} members={byId} pageNumber={number()} />);
         break;

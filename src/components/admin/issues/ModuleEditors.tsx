@@ -1,6 +1,6 @@
 "use client";
 
-import type { CoverPage, DynamicsPage, EventsPage, RenewalsPage, StoriesPage, TalksPage } from "@/lib/issue-types";
+import type { BackCoverPage, CoverPage, DynamicsPage, EventsPage, Graduate, GraduatesPage, LeadershipPage, RenewalsPage, StoriesPage, TalksPage } from "@/lib/issue-types";
 import type { Member } from "@/lib/members";
 import { inputClass, secondaryButton } from "../ui";
 import ImageUpload from "./ImageUpload";
@@ -114,65 +114,102 @@ export function DynamicsEditor({ page, onChange }: P<DynamicsPage>) {
   );
 }
 
-export function RenewalsEditor({ page, onChange, members, chains, issueId }: P<RenewalsPage>) {
+const emptyGraduate = (): Graduate => ({ memberId: "", intro: "", partners: "", inviterId: "", mentorId: "", viceMentorId: "" });
+
+export function GraduatesEditor({ page, onChange, members, chains, issueId }: P<GraduatesPage>) {
   const d = page.data;
-  const set = (data: Partial<RenewalsPage["data"]>) => onChange({ ...page, data: { ...d, ...data } });
-  const g = d.graduate;
-  const setG = (patch: Partial<typeof g>) => set({ graduate: { ...g, ...patch } });
+  const set = (data: Partial<GraduatesPage["data"]>) => onChange({ ...page, data: { ...d, ...data } });
   const pick = { members, chains };
   return (
     <div className="space-y-4">
-      <label className="flex items-center gap-2 text-sm font-semibold text-stone-800 dark:text-stone-200">
-        <input type="checkbox" checked={d.showGraduate} onChange={(e) => set({ showGraduate: e.target.checked })} />
-        顯示畢業導生
-      </label>
-      {d.showGraduate && (
-        <fieldset className="space-y-2">
-          <Field name="區塊標題" value={d.graduateTitle} onChange={(graduateTitle) => set({ graduateTitle })} placeholder="十一月畢業導生" />
-          <span className={label}>畢業導生</span>
-          <MemberSelect {...pick} value={g.memberId} onChange={(memberId) => setG({ memberId })} />
-          <Field name="品牌簡介（可換行）" rows={5} value={g.intro} onChange={(intro) => setG({ intro })} />
-          <Field name="理想合作對象" value={g.partners} onChange={(partners) => setG({ partners })} placeholder="家事律師 企業顧問 勞資顧問" />
-          <span className={label}>QR Code（選填）</span>
-          <ImageUpload issueId={issueId} label="QR Code" value={g.qr} onChange={(qr) => setG({ qr })} />
-          {(
-            [
-              ["inviterId", "邀約人"],
-              ["mentorId", "導師"],
-              ["viceMentorId", "副導師"],
-            ] as const
-          ).map(([key, name]) => (
-            <div key={key}>
-              <span className={label}>{name}</span>
-              <MemberSelect {...pick} value={g[key]} onChange={(v) => setG({ [key]: v })} />
-            </div>
-          ))}
-        </fieldset>
-      )}
-      <fieldset className="space-y-2">
-        <legend className={legend}>續約會員（最多 12 位，一排 4 位）</legend>
-        <Field name="區塊標題" value={d.renewalsTitle} onChange={(renewalsTitle) => set({ renewalsTitle })} placeholder="十一月續約會員" />
-        {d.renewals.map((r, i) => {
-          const up = (patch: Partial<typeof r>) => set({ renewals: d.renewals.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
-          return (
-            <div key={i} className={box}>
-              <MemberSelect {...pick} value={r.memberId} onChange={(memberId) => up({ memberId })} />
-              <div className="grid grid-cols-2 gap-2">
-                <input value={r.referrals} placeholder="引薦單張數" onChange={(e) => up({ referrals: e.target.value })} className={inputClass} />
-                <input value={r.guests} placeholder="帶來賓人數" onChange={(e) => up({ guests: e.target.value })} className={inputClass} />
-                <input value={r.sworn} placeholder="宣誓日 2021/12/21" onChange={(e) => up({ sworn: e.target.value })} className={inputClass} />
-                <input value={r.years} placeholder="五年會員" onChange={(e) => up({ years: e.target.value })} className={inputClass} />
+      <Field name="區塊標題" value={d.title} onChange={(title) => set({ title })} placeholder="十一月畢業導生" />
+      <p className="text-xs text-stone-500">多位畢業導生會往下排，一頁最多 3 位，超過自動分頁。</p>
+      {d.graduates.map((g, i) => {
+        const up = (patch: Partial<Graduate>) => set({ graduates: d.graduates.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
+        return (
+          <div key={i} className={box}>
+            <p className="text-sm font-semibold text-stone-700 dark:text-stone-300">第 {i + 1} 位</p>
+            <MemberSelect {...pick} value={g.memberId} onChange={(memberId) => up({ memberId })} />
+            <Field name="品牌簡介（可換行）" rows={5} value={g.intro} onChange={(intro) => up({ intro })} />
+            <Field name="理想合作對象" value={g.partners} onChange={(partners) => up({ partners })} placeholder="家事律師 企業顧問 勞資顧問" />
+            <span className={label}>QR Code（選填）</span>
+            <ImageUpload issueId={issueId} label="QR Code" value={g.qr} onChange={(qr) => up({ qr })} />
+            {(
+              [
+                ["inviterId", "邀約人"],
+                ["mentorId", "導師"],
+                ["viceMentorId", "副導師"],
+              ] as const
+            ).map(([key, name]) => (
+              <div key={key}>
+                <span className={label}>{name}</span>
+                <MemberSelect {...pick} value={g[key]} onChange={(v) => up({ [key]: v })} />
               </div>
-              <ListTools list={d.renewals} i={i} set={(renewals) => set({ renewals })} />
+            ))}
+            <ListTools list={d.graduates} i={i} set={(graduates) => set({ graduates })} />
+          </div>
+        );
+      })}
+      <button type="button" className={small} onClick={() => set({ graduates: [...d.graduates, emptyGraduate()] })}>
+        ＋ 新增畢業導生
+      </button>
+    </div>
+  );
+}
+
+export function RenewalsEditor({ page, onChange, members, chains }: P<RenewalsPage>) {
+  const d = page.data;
+  const set = (data: Partial<RenewalsPage["data"]>) => onChange({ ...page, data: { ...d, ...data } });
+  return (
+    <div className="space-y-4">
+      <Field name="區塊標題" value={d.renewalsTitle} onChange={(renewalsTitle) => set({ renewalsTitle })} placeholder="十一月續約會員" />
+      <p className="text-xs text-stone-500">一排 4 位、一頁最多 12 位，超過自動分頁。</p>
+      {d.renewals.map((r, i) => {
+        const up = (patch: Partial<typeof r>) => set({ renewals: d.renewals.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
+        return (
+          <div key={i} className={box}>
+            <MemberSelect members={members} chains={chains} value={r.memberId} onChange={(memberId) => up({ memberId })} />
+            <div className="grid grid-cols-2 gap-2">
+              <input value={r.referrals} placeholder="引薦單張數" onChange={(e) => up({ referrals: e.target.value })} className={inputClass} />
+              <input value={r.guests} placeholder="帶來賓人數" onChange={(e) => up({ guests: e.target.value })} className={inputClass} />
+              <input value={r.sworn} placeholder="宣誓日 2021/12/21" onChange={(e) => up({ sworn: e.target.value })} className={inputClass} />
+              <input value={r.years} placeholder="五年會員" onChange={(e) => up({ years: e.target.value })} className={inputClass} />
             </div>
-          );
-        })}
-        {d.renewals.length < 12 && (
-          <button type="button" className={small} onClick={() => set({ renewals: [...d.renewals, { memberId: "", referrals: "", guests: "", sworn: "", years: "" }] })}>
-            ＋ 新增續約會員
-          </button>
-        )}
-      </fieldset>
+            <ListTools list={d.renewals} i={i} set={(renewals) => set({ renewals })} />
+          </div>
+        );
+      })}
+      <button type="button" className={small} onClick={() => set({ renewals: [...d.renewals, { memberId: "", referrals: "", guests: "", sworn: "", years: "" }] })}>
+        ＋ 新增續約會員
+      </button>
+    </div>
+  );
+}
+
+export function LeadershipEditor({ page, onChange, members, chains }: P<LeadershipPage>) {
+  const d = page.data;
+  const set = (data: Partial<LeadershipPage["data"]>) => onChange({ ...page, data: { ...d, ...data } });
+  return (
+    <div className="space-y-4">
+      <Field name="頁面標題" value={d.title} onChange={(title) => set({ title })} />
+      <p className="text-xs text-stone-500">一頁 4 位，超過自動分頁（第二頁起不重複標題，跟 001 期一樣）。</p>
+      {d.leaders.map((l, i) => {
+        const up = (patch: Partial<typeof l>) => set({ leaders: d.leaders.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
+        return (
+          <div key={i} className={box}>
+            <div className="grid grid-cols-[130px_1fr] gap-2">
+              <input value={l.role} placeholder="職稱" onChange={(e) => up({ role: e.target.value })} className={inputClass} />
+              <MemberSelect members={members} chains={chains} value={l.memberId} onChange={(memberId) => up({ memberId })} />
+            </div>
+            <input value={l.company} placeholder="公司與職稱，例如 蜂電綠能有限公司 負責人" onChange={(e) => up({ company: e.target.value })} className={inputClass} />
+            <textarea rows={2} value={l.desc} placeholder="一兩句介紹（可換行）" onChange={(e) => up({ desc: e.target.value })} className={inputClass} />
+            <ListTools list={d.leaders} i={i} set={(leaders) => set({ leaders })} />
+          </div>
+        );
+      })}
+      <button type="button" className={small} onClick={() => set({ leaders: [...d.leaders, { role: "", memberId: "", company: "", desc: "" }] })}>
+        ＋ 新增幹部
+      </button>
     </div>
   );
 }
@@ -263,6 +300,32 @@ export function EventsEditor({ page, onChange, issueId }: P<EventsPage>) {
       <button type="button" className={small} onClick={() => set({ events: [...d.events, { title: "", person: "", date: "", place: "" }] })}>
         ＋ 新增活動
       </button>
+    </div>
+  );
+}
+
+export function BackCoverEditor({ page, onChange, issueId }: P<BackCoverPage>) {
+  const d = page.data;
+  const set = (data: Partial<BackCoverPage["data"]>) => onChange({ ...page, data: { ...d, ...data } });
+  return (
+    <div className="space-y-4">
+      <span className={label}>QR Code</span>
+      <ImageUpload issueId={issueId} label="QR Code" value={d.qr} onChange={(qr) => set({ qr })} />
+      <Field name="QR Code 旁的文字（一行一句）" rows={2} value={d.followText} onChange={(followText) => set({ followText })} />
+      <fieldset className="space-y-2">
+        <legend className={legend}>宣傳圖（最多 2 張，橫式 16:9）</legend>
+        {d.promos.map((src, i) => (
+          <div key={i} className="flex items-center gap-2">
+            <ImageUpload issueId={issueId} label={`宣傳圖 ${i + 1}`} value={src} removable={false} onChange={(url) => url && set({ promos: d.promos.map((x, j) => (j === i ? url : x)) })} />
+            <button type="button" className={small} onClick={() => set({ promos: d.promos.filter((_, j) => j !== i) })}>
+              移除
+            </button>
+          </div>
+        ))}
+        {d.promos.length < 2 && <ImageUpload issueId={issueId} label="宣傳圖" onChange={(url) => url && set({ promos: [...d.promos, url] })} />}
+      </fieldset>
+      <Field name="出版日" value={d.date} onChange={(date) => set({ date })} placeholder="2026/12/01" />
+      <p className="text-xs text-stone-500">底部的總編輯、校稿讀這一期的「刊名・簡介・製作團隊」（前兩位）。</p>
     </div>
   );
 }

@@ -52,15 +52,20 @@ export type DynamicsData = {
 /** 富聯動能：教育培訓大回顧＋累計成績 */
 export type DynamicsPage = { id: string; module: "dynamics"; hidden?: boolean; data: DynamicsData };
 
-export type RenewalsData = {
-  showGraduate: boolean;
-  graduateTitle: string;
-  graduate: { memberId: string; intro: string; partners: string; qr?: string; inviterId: string; mentorId: string; viceMentorId: string };
-  renewalsTitle: string;
-  renewals: { memberId: string; referrals: string; guests: string; sworn: string; years: string }[];
-};
-/** 畢業導生＋續約會員 */
+export type Graduate = { memberId: string; intro: string; partners: string; qr?: string; inviterId: string; mentorId: string; viceMentorId: string };
+export type GraduatesData = { title: string; graduates: Graduate[] };
+/** 畢業導生：品牌簡介、理想合作對象、邀約人／導師／副導師（一頁最多 3 位，超過自動分頁） */
+export type GraduatesPage = { id: string; module: "graduates"; hidden?: boolean; data: GraduatesData };
+
+export type Renewal = { memberId: string; referrals: string; guests: string; sworn: string; years: string };
+export type RenewalsData = { renewalsTitle: string; renewals: Renewal[] };
+/** 續約會員（一頁最多 12 位，一排 4 位，超過自動分頁） */
 export type RenewalsPage = { id: string; module: "renewals"; hidden?: boolean; data: RenewalsData };
+
+export type Leader = { role: string; memberId: string; company: string; desc: string };
+export type LeadershipData = { title: string; leaders: Leader[] };
+/** 領導團隊（一頁 4 位，紅色長條左右交錯，超過自動分頁） */
+export type LeadershipPage = { id: string; module: "leadership"; hidden?: boolean; data: LeadershipData };
 
 export type StoriesData = { title: string; stories: { referrerId: string; refereeId: string; image?: string; caption: string }[] };
 /** 商務故事：引薦人、引薦截圖、受引薦人＋說明（最多 3 則） */
@@ -79,17 +84,32 @@ export type EventsData = {
 /** 活動情報：上方橫幅圖＋活動花絮 */
 export type EventsPage = { id: string; module: "events"; hidden?: boolean; data: EventsData };
 
-export type IssuePage = CoverPage | ImagePage | HighlightsPage | RenewalsPage | StoriesPage | DynamicsPage | TalksPage | EventsPage | RosterPage;
+export type BackCoverData = {
+  qr?: string;
+  /** QR Code 旁的文字，一行一句 */
+  followText: string;
+  /** 宣傳圖（最多 2 張，橫式 16:9） */
+  promos: string[];
+  /** 出版日 */
+  date: string;
+};
+/** 封底：QR Code、宣傳圖；底部的總編輯、校稿讀這一期的製作團隊 */
+export type BackCoverPage = { id: string; module: "backcover"; hidden?: boolean; data: BackCoverData };
+
+export type IssuePage = BackCoverPage | CoverPage | ImagePage | HighlightsPage | GraduatesPage | RenewalsPage | StoriesPage | DynamicsPage | TalksPage | EventsPage | LeadershipPage | RosterPage;
 export type ModuleKey = IssuePage["module"];
 
 export const MODULES: { key: ModuleKey; label: string; desc: string }[] = [
   { key: "cover", label: "封面", desc: "可改期別、發布日期與下方文字，也能換底圖" },
   { key: "highlights", label: "富聯高光時刻", desc: "金質獎章與本月優秀會員獎狀，從會員名單挑人" },
-  { key: "renewals", label: "續約會員・畢業導生", desc: "畢業導生介紹與本月續約會員" },
+  { key: "graduates", label: "畢業導生", desc: "畢業導生介紹，多位會往下排，一頁最多 3 位" },
+  { key: "renewals", label: "續約會員", desc: "本月續約會員，一頁最多 12 位" },
   { key: "stories", label: "商務故事", desc: "引薦人、引薦截圖、受引薦人與成功案例說明" },
   { key: "dynamics", label: "富聯動能", desc: "教育培訓大回顧與累計成績數字" },
   { key: "talks", label: "近期主題專講", desc: "講者、日期，有海報放海報，沒有就顯示 Coming Up" },
   { key: "events", label: "活動情報", desc: "活動橫幅與活動花絮（照片、人、時間、地點）" },
+  { key: "leadership", label: "領導團隊", desc: "主席、副主席、各協調員，一頁 4 位" },
+  { key: "backcover", label: "封底", desc: "QR Code、宣傳圖、總編輯與出版日" },
   { key: "roster", label: "會員夥伴", desc: "自動依產業鏈排出會員名冊，人多會自動分頁" },
   { key: "image", label: "圖片頁", desc: "上傳一整頁圖片（Canva 做好的海報等）" },
 ];
@@ -158,16 +178,30 @@ export function newPage(module: ModuleKey, id: string, issueId = ""): IssuePage 
           awards: [],
         },
       };
-    case "renewals":
+    case "backcover": {
+      const [y, m] = issueId.split("-");
       return {
         id,
         module,
         data: {
-          showGraduate: true,
-          graduateTitle: "本月畢業導生",
-          graduate: { memberId: "", intro: "", partners: "", inviterId: "", mentorId: "", viceMentorId: "" },
-          renewalsTitle: "本月續約會員",
-          renewals: [],
+          qr: "/magazine/backcover-qr.png",
+          followText: "追蹤富聯\n開啟更多商務可能性！",
+          promos: ["/magazine/backcover-promo-1.jpg", "/magazine/backcover-promo-2.jpg"],
+          date: y && m ? `${y}/${m}/01` : "",
+        },
+      };
+    }
+    case "graduates":
+      return { id, module, data: { title: "本月畢業導生", graduates: [] } };
+    case "renewals":
+      return { id, module, data: { renewalsTitle: "本月續約會員", renewals: [] } };
+    case "leadership":
+      return {
+        id,
+        module,
+        data: {
+          title: "第十一屆領導團隊",
+          leaders: ["主席", "副主席", "秘書財務", "來賓接待組長", "教育協調員", "導師協調員", "活動協調員", "成長協調員"].map((role) => ({ role, memberId: "", company: "", desc: "" })),
         },
       };
     case "stories":

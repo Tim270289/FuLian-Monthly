@@ -32,7 +32,7 @@ export async function createIssue(fd: FormData): Promise<Result> {
       { role: "總編輯", name: "洪孟新", note: "塗料雕塑藝術工程" },
       { role: "校稿", name: "陳奎翔", note: "社群經營" },
     ],
-    pages: (["cover", "highlights", "renewals", "stories", "dynamics", "talks", "events", "roster"] as ModuleKey[]).map((m) => newPage(m, randomUUID(), id)),
+    pages: (["cover", "highlights", "graduates", "renewals", "stories", "dynamics", "talks", "events", "leadership", "roster", "backcover"] as ModuleKey[]).map((m) => newPage(m, randomUUID(), id)),
     createdAt: now,
     updatedAt: now,
   };

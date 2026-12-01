@@ -7,7 +7,7 @@ import { MODULES, moduleLabel, type IssuePage, type OnlineIssue } from "@/lib/is
 import type { Member } from "@/lib/members";
 import { renderIssuePages } from "@/magazine/render";
 import { cardClass, inputClass, primaryButton, secondaryButton } from "../ui";
-import { CoverEditor, DynamicsEditor, EventsEditor, RenewalsEditor, StoriesEditor, TalksEditor } from "./ModuleEditors";
+import { BackCoverEditor, CoverEditor, DynamicsEditor, EventsEditor, GraduatesEditor, LeadershipEditor, RenewalsEditor, StoriesEditor, TalksEditor } from "./ModuleEditors";
 import { HighlightsEditor, ImageEditor, RosterEditor } from "./PageEditors";
 import Publisher from "./Publisher";
 import ScaledPage from "./ScaledPage";
@@ -22,7 +22,7 @@ export default function IssueEditor({ issue, members, chains, colors }: Props) {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
-  const ctx = useMemo(() => ({ members, chains, colors }), [members, chains, colors]);
+  const ctx = useMemo(() => ({ members, chains, colors, credits: issue.credits }), [members, chains, colors, issue.credits]);
   // 預覽用：未儲存的修改也套上去
   const draftPages = issue.pages.map((p) => drafts[p.id] ?? p);
   const rendered = useMemo(() => renderIssuePages(draftPages, ctx), [draftPages, ctx]);
@@ -151,7 +151,10 @@ export default function IssueEditor({ issue, members, chains, colors }: Props) {
               {page.module === "highlights" && <HighlightsEditor page={page} onChange={change} {...editorProps} />}
               {page.module === "roster" && <RosterEditor page={page} onChange={change} {...editorProps} />}
               {page.module === "cover" && <CoverEditor page={page} onChange={change} {...editorProps} />}
+              {page.module === "backcover" && <BackCoverEditor page={page} onChange={change} {...editorProps} />}
+              {page.module === "graduates" && <GraduatesEditor page={page} onChange={change} {...editorProps} />}
               {page.module === "renewals" && <RenewalsEditor page={page} onChange={change} {...editorProps} />}
+              {page.module === "leadership" && <LeadershipEditor page={page} onChange={change} {...editorProps} />}
               {page.module === "stories" && <StoriesEditor page={page} onChange={change} {...editorProps} />}
               {page.module === "dynamics" && <DynamicsEditor page={page} onChange={change} {...editorProps} />}
               {page.module === "talks" && <TalksEditor page={page} onChange={change} {...editorProps} />}
