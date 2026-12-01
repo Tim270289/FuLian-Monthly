@@ -21,7 +21,12 @@ function Medal({ member, badge, width, size }: { member?: Member; badge: string;
         <MemberPhoto photo={member?.photo} crop={member?.crop} alt={member?.name ?? ""} circle circleColor={NAVY} />
       </div>
       <div className="mt-[27px] flex items-center gap-[14px]">
-        <Img src={asset("gold-club.png")} style={{ width: 89, height: 65 }} />
+        {/* 雙金質獎章的徽章有兩顆圓點（001 期原稿就是不同的兩張圖） */}
+        {badge.includes("雙") ? (
+          <Img src={asset("gold-club-double.png")} style={{ width: 89, height: 60 }} />
+        ) : (
+          <Img src={asset("gold-club.png")} style={{ width: 83, height: 60 }} />
+        )}
         <div style={{ lineHeight: 1.12 }}>
           <div className="text-[46px] font-bold tracking-[0.1em]">{member?.name ?? "（請選會員）"}</div>
           <div className="text-[34px] tracking-[0.08em] text-[#2b2b2b]">{member?.profession}</div>
