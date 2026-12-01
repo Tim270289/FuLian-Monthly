@@ -77,7 +77,7 @@ export default function ShareButton() {
   const badge = "flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white";
 
   return (
-    <div ref={rootRef} className="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-3 sm:bottom-8 sm:right-8">
+    <div ref={rootRef} data-share-button className="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-3 sm:bottom-8 sm:right-8">
       {open && (
         <div role="menu" aria-label="分享到" className="w-52 rounded-xl bg-white p-2 shadow-xl ring-1 ring-stone-200">
           <p className="px-3 pb-1 pt-1.5 text-xs text-stone-500">分享這個頁面</p>

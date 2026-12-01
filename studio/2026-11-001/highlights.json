@@ -1,0 +1,81 @@
+{
+  "pageNumber": 1,
+  "title": "富聯高光時刻",
+  "original": "/issues/2026-11-001/02.jpg",
+  "medals": {
+    "members": [
+      {
+        "badge": "雙金質獎章",
+        "name": "紀韻霓",
+        "industry": "活動企劃",
+        "photo": "紀韻霓.png"
+      },
+      {
+        "badge": "金質獎章",
+        "name": "潘麗婧",
+        "industry": "創意醬料",
+        "photo": "潘麗婧.png"
+      },
+      {
+        "badge": "金質獎章",
+        "name": "周秀林",
+        "industry": "火星糖伴手禮",
+        "photo": "周秀林.png"
+      }
+    ],
+    "note": [
+      "會員每成功引薦6位供應商加入分會即可獲得金質獎章",
+      "證明了該會員擁有極高的人脈連結力與商務影響力"
+    ]
+  },
+  "awards": {
+    "title": "十月優秀會員",
+    "period": "Jan. 2025 - Dec. 2025",
+    "members": [
+      {
+        "name": "陳奎翔",
+        "industry": "社群經營",
+        "award": "引薦價值",
+        "rank": "第1名",
+        "value": "17,117,620元",
+        "photo": "陳奎翔.png",
+        "photoZoom": 1.6
+      },
+      {
+        "name": "謝昀喆",
+        "industry": "運動彈力用品",
+        "award": "一對一",
+        "rank": "第1名",
+        "photo": "謝昀喆.png",
+        "photoZoom": 1.5
+      },
+      {
+        "name": "謝昀喆",
+        "industry": "運動彈力用品",
+        "award": "業務引薦",
+        "rank": "第1名"
+      },
+      {
+        "name": "周秀琳",
+        "industry": "火星糖伴手禮",
+        "award": "來賓邀約",
+        "rank": "第1名",
+        "photo": "周秀琳.png"
+      },
+      {
+        "name": "歐子豪",
+        "industry": "品牌視覺整合設計",
+        "award": "來賓邀約",
+        "rank": "第1名",
+        "photo": "歐子豪.png"
+      },
+      {
+        "name": "陳采薇",
+        "industry": "員工訓練補助",
+        "award": "來賓邀約",
+        "rank": "第1名",
+        "photo": "陳采薇.png"
+      }
+    ]
+  }
+}

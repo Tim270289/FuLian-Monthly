@@ -76,7 +76,7 @@ function IssueCard({ issue, isLatest, eager }: { issue: Issue; isLatest: boolean
   return (
     <li>
       <Link href={`/issues/${issue.id}`} className="group block">
-        <div className="relative aspect-[3/4] overflow-hidden rounded-md bg-stone-100 shadow-sm ring-1 ring-stone-200 transition group-hover:-translate-y-1 group-hover:shadow-lg">
+        <div className="relative aspect-[3/4] overflow-hidden rounded-md bg-stone-100 shadow-sm ring-1 ring-stone-200 transition dark:bg-stone-800 dark:ring-stone-700 group-hover:-translate-y-1 group-hover:shadow-lg">
           <Image
             src={coverOf(issue)}
             alt={`${issue.title} 封面`}
@@ -91,7 +91,7 @@ function IssueCard({ issue, isLatest, eager }: { issue: Issue; isLatest: boolean
             </span>
           )}
         </div>
-        <p className="mt-3 text-sm font-medium text-stone-800">{issue.title}</p>
+        <p className="mt-3 text-sm font-medium text-stone-800 dark:text-stone-200">{issue.title}</p>
         <IssueLikeCount issueId={issue.id} />
       </Link>
     </li>
@@ -102,14 +102,14 @@ export default function Home() {
   const latest = issues[0];
 
   return (
-    <div className="flex flex-1 flex-col bg-stone-50">
+    <div className="flex flex-1 flex-col bg-stone-50 transition-colors dark:bg-stone-950">
       <SiteHeader />
 
       {latest && <LatestIssue issue={latest} />}
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-12 sm:px-6 sm:py-14">
         <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-xl font-semibold text-stone-900">歷期月刊</h2>
+          <h2 className="text-xl font-semibold text-stone-900 dark:text-stone-100">歷期月刊</h2>
           <SiteViews />
         </div>
         <ul className="grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 lg:grid-cols-5">

@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
-/* dark: 只作用在閱讀頁（.reader）內，由 <html data-reader-theme="dark"> 開啟，首頁不受影響 */
-@custom-variant dark (&:where([data-reader-theme="dark"] .reader, [data-reader-theme="dark"] .reader *));
+/* dark: 全站深色模式，由 <html data-reader-theme="dark"> 開啟（設定頁與閱讀頁的切換按鈕共用） */
+@custom-variant dark (&:where([data-reader-theme="dark"], [data-reader-theme="dark"] *));
 
 :root {
   --background: #ffffff;
@@ -15,11 +15,9 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+[data-reader-theme="dark"] {
+  --background: #0c0a09;
+  --foreground: #ededed;
 }
 
 body {

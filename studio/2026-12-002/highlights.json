@@ -1,0 +1,20 @@
+{
+  "pageNumber": 1,
+  "title": "富聯高光時刻",
+  "medals": {
+    "members": [
+      { "badge": "金質獎章", "name": "（姓名）", "industry": "（行業）", "photo": "" }
+    ],
+    "note": ["會員每成功引薦6位供應商加入分會即可獲得金質獎章", "證明了該會員擁有極高的人脈連結力與商務影響力"]
+  },
+  "awards": {
+    "title": "十一月優秀會員",
+    "period": "Jan. 2025 - Dec. 2025",
+    "members": [
+      { "name": "（姓名）", "industry": "（行業）", "award": "引薦價值", "rank": "第1名", "value": "（金額）元", "photo": "" },
+      { "name": "（姓名）", "industry": "（行業）", "award": "一對一", "rank": "第1名", "photo": "" },
+      { "name": "（姓名）", "industry": "（行業）", "award": "業務引薦", "rank": "第1名", "photo": "" },
+      { "name": "（姓名）", "industry": "（行業）", "award": "來賓邀約", "rank": "第1名", "photo": "" }
+    ]
+  }
+}

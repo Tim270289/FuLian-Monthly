@@ -42,3 +42,13 @@ next-env.d.ts
 
 # 月刊原始 PDF（檔案很大，不進版控、不部署）
 /pdf/
+
+# 月刊產生器：會員照片與匯出的圖片不進版控
+/studio/*/photos/
+/studio/*/export/
+
+/studio/photos/
+
+# 後台本機開發資料（會員名單、上傳的照片）
+/.data/
+/public/uploads/

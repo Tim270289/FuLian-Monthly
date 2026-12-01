@@ -53,7 +53,6 @@ async function IssueReader({ params }: { params: PageProps<"/issues/[id]">["para
 
 export default function IssuePage({ params }: PageProps<"/issues/[id]">) {
   return (
-    // .reader：深色閱讀模式只作用在這個範圍內（見 globals.css）
     <div className="reader flex flex-1 flex-col bg-stone-100 transition-colors dark:bg-stone-900">
       <SiteHeader>
         <div className="flex shrink-0 items-center gap-3 sm:gap-4">
