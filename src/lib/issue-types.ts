@@ -25,13 +25,73 @@ export type RosterData = {
 /** 會員夥伴：讀會員總名單，依產業鏈自動排版，太多人時自動分成好幾頁 */
 export type RosterPage = { id: string; module: "roster"; hidden?: boolean; data: RosterData };
 
-export type IssuePage = ImagePage | HighlightsPage | RosterPage;
+export type CoverData = {
+  /** 自訂底圖；沒有就用 001 期封面（已擦掉期別、日期、下方文字） */
+  background?: string;
+  /** 在底圖上疊期別、日期與下方四欄文字（底圖自己有字時可以關掉） */
+  overlay: boolean;
+  issueLabel: string;
+  date: string;
+  items: { title: string; sub: string }[];
+};
+/** 封面 */
+export type CoverPage = { id: string; module: "cover"; hidden?: boolean; data: CoverData };
+
+export type DynamicsData = {
+  title: string;
+  trainingLabel: string;
+  headlineBig: string;
+  headlineRest: string;
+  cards: { title: string; bullets: string[] }[];
+  statsLabel: string;
+  period: string;
+  stats: { label: string; value: string }[];
+  totalLabel: string;
+  totalValue: string;
+};
+/** 富聯動能：教育培訓大回顧＋累計成績 */
+export type DynamicsPage = { id: string; module: "dynamics"; hidden?: boolean; data: DynamicsData };
+
+export type RenewalsData = {
+  showGraduate: boolean;
+  graduateTitle: string;
+  graduate: { memberId: string; intro: string; partners: string; qr?: string; inviterId: string; mentorId: string; viceMentorId: string };
+  renewalsTitle: string;
+  renewals: { memberId: string; referrals: string; guests: string; sworn: string; years: string }[];
+};
+/** 畢業導生＋續約會員 */
+export type RenewalsPage = { id: string; module: "renewals"; hidden?: boolean; data: RenewalsData };
+
+export type StoriesData = { title: string; stories: { referrerId: string; refereeId: string; image?: string; caption: string }[] };
+/** 商務故事：引薦人、引薦截圖、受引薦人＋說明（最多 3 則） */
+export type StoriesPage = { id: string; module: "stories"; hidden?: boolean; data: StoriesData };
+
+export type TalksData = { title: string; talks: { memberId: string; date: string; poster?: string }[] };
+/** 近期主題專講（最多 4 場；沒海報就顯示 Coming Up＋講者照片） */
+export type TalksPage = { id: string; module: "talks"; hidden?: boolean; data: TalksData };
+
+export type EventsData = {
+  title: string;
+  banner?: string;
+  recapLabel: string;
+  events: { photo?: string; title: string; person: string; date: string; place: string }[];
+};
+/** 活動情報：上方橫幅圖＋活動花絮 */
+export type EventsPage = { id: string; module: "events"; hidden?: boolean; data: EventsData };
+
+export type IssuePage = CoverPage | ImagePage | HighlightsPage | RenewalsPage | StoriesPage | DynamicsPage | TalksPage | EventsPage | RosterPage;
 export type ModuleKey = IssuePage["module"];
 
 export const MODULES: { key: ModuleKey; label: string; desc: string }[] = [
-  { key: "image", label: "圖片頁", desc: "上傳一整頁圖片（Canva 做好的封面、活動海報等）" },
+  { key: "cover", label: "封面", desc: "可改期別、發布日期與下方文字，也能換底圖" },
   { key: "highlights", label: "富聯高光時刻", desc: "金質獎章與本月優秀會員獎狀，從會員名單挑人" },
+  { key: "renewals", label: "續約會員・畢業導生", desc: "畢業導生介紹與本月續約會員" },
+  { key: "stories", label: "商務故事", desc: "引薦人、引薦截圖、受引薦人與成功案例說明" },
+  { key: "dynamics", label: "富聯動能", desc: "教育培訓大回顧與累計成績數字" },
+  { key: "talks", label: "近期主題專講", desc: "講者、日期，有海報放海報，沒有就顯示 Coming Up" },
+  { key: "events", label: "活動情報", desc: "活動橫幅與活動花絮（照片、人、時間、地點）" },
   { key: "roster", label: "會員夥伴", desc: "自動依產業鏈排出會員名冊，人多會自動分頁" },
+  { key: "image", label: "圖片頁", desc: "上傳一整頁圖片（Canva 做好的海報等）" },
 ];
 
 export const moduleLabel = (key: ModuleKey) => MODULES.find((m) => m.key === key)?.label ?? key;
@@ -60,20 +120,89 @@ export type ReaderIssue = {
   og: string;
 };
 
-export function newPage(module: ModuleKey, id: string): IssuePage {
-  if (module === "image") return { id, module };
-  if (module === "highlights")
-    return {
-      id,
-      module,
-      data: {
-        title: "富聯高光時刻",
-        medals: [],
-        note: ["會員每成功引薦6位供應商加入分會即可獲得金質獎章", "證明了該會員擁有極高的人脈連結力與商務影響力"],
-        awardsTitle: "本月優秀會員",
-        period: "Jan. 2026 - Dec. 2026",
-        awards: [],
-      },
-    };
-  return { id, module, data: { title: "會員夥伴", chains: [] } };
+/** 從期別代號推出封面的期別與日期，例如 2026-12-002 → 第002期、2026年12月 */
+export function coverDefaults(issueId: string) {
+  const [y, m, n] = issueId.split("-");
+  return { issueLabel: `第${n ?? "000"}期`, date: `${y}年${Number(m)}月` };
+}
+
+export function newPage(module: ModuleKey, id: string, issueId = ""): IssuePage {
+  switch (module) {
+    case "image":
+      return { id, module };
+    case "cover":
+      return {
+        id,
+        module,
+        data: {
+          overlay: true,
+          ...coverDefaults(issueId),
+          items: [
+            { title: "信任為本", sub: "真誠互信" },
+            { title: "互惠互助", sub: "資源共享" },
+            { title: "長期耕耘", sub: "穩定關係" },
+            { title: "共創共贏", sub: "一起成就彼此" },
+          ],
+        },
+      };
+    case "highlights":
+      return {
+        id,
+        module,
+        data: {
+          title: "富聯高光時刻",
+          medals: [],
+          note: ["會員每成功引薦6位供應商加入分會即可獲得金質獎章", "證明了該會員擁有極高的人脈連結力與商務影響力"],
+          awardsTitle: "本月優秀會員",
+          period: "Jan. 2026 - Dec. 2026",
+          awards: [],
+        },
+      };
+    case "renewals":
+      return {
+        id,
+        module,
+        data: {
+          showGraduate: true,
+          graduateTitle: "本月畢業導生",
+          graduate: { memberId: "", intro: "", partners: "", inviterId: "", mentorId: "", viceMentorId: "" },
+          renewalsTitle: "本月續約會員",
+          renewals: [],
+        },
+      };
+    case "stories":
+      return { id, module, data: { title: "商務故事｜富聯成功案例", stories: [] } };
+    case "dynamics":
+      return {
+        id,
+        module,
+        data: {
+          title: "富聯動能｜目標與商機",
+          trainingLabel: "教育培訓＿大回顧！",
+          headlineBig: "精準",
+          headlineRest: "的深度商務對談",
+          cards: [
+            { title: "跨業組隊", bullets: ["強強聯手", "極速推進", "共創共榮"] },
+            { title: "精準一對一", bullets: ["更了解會員", "推進一個商務機會", "夥伴成為超級業務"] },
+            { title: "共創生態系", bullets: ["營銷：創造客戶", "營運：服務客戶", "學習成長：公司升級轉型"] },
+          ],
+          statsLabel: "累計成績＿大回顧！",
+          period: "",
+          stats: [
+            { label: "來賓邀約數", value: "" },
+            { label: "一對一次數", value: "" },
+            { label: "引薦單數", value: "" },
+            { label: "引薦金額", value: "" },
+          ],
+          totalLabel: "富聯創會至今引薦金額",
+          totalValue: "",
+        },
+      };
+    case "talks":
+      return { id, module, data: { title: "近期主題專講", talks: [] } };
+    case "events":
+      return { id, module, data: { title: "活動情報", recapLabel: "活動花絮＿大回顧！", events: [] } };
+    case "roster":
+      return { id, module, data: { title: "第十一屆會員夥伴", chains: [] } };
+  }
 }

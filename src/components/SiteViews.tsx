@@ -6,8 +6,6 @@ import { formatCount, recordView } from "@/lib/stats-client";
 // 放在根版面：不論從哪一頁進站，都記一次網站瀏覽
 export function SiteVisitTracker() {
   useEffect(() => {
-    // 本機月刊產生器不算網站瀏覽
-    if (location.pathname.startsWith("/studio")) return;
     recordView("site");
   }, []);
   return null;

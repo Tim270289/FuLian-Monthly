@@ -94,3 +94,50 @@ export function SectionTitle({ children, text }: { children?: ReactNode; text: s
     </div>
   );
 }
+
+/** 深藍膠囊小標（金框），例如「教育培訓＿大回顧！」，兩側有細線 */
+export function Pill({ text }: { text: string }) {
+  const line = <div className="h-[2px] flex-1 bg-[#cfa877]" />;
+  return (
+    <div className="flex items-center gap-[36px] px-[63px]">
+      {line}
+      <div
+        className="flex h-[84px] items-center justify-center whitespace-nowrap rounded-full px-[48px]"
+        style={{
+          background: "linear-gradient(180deg,#2a3f66,#13203f)",
+          border: "5px solid #c79a55",
+          boxShadow: "0 3px 6px rgba(0,0,0,.25), inset 0 0 0 2px #e9cf98",
+          fontFamily: SERIF,
+          fontSize: 30,
+          fontWeight: 700,
+          letterSpacing: "0.18em",
+          color: "#e9cf98",
+        }}
+      >
+        {text}
+      </div>
+      {line}
+    </div>
+  );
+}
+
+/** 簡單線條圖示（活動情報、累計成績用） */
+export function Icon({ name, size = 56, color = "currentColor" }: { name: "person" | "people" | "calendar" | "pin" | "chart" | "check" | "group"; size?: number; color?: string }) {
+  const p = { width: size, height: size, viewBox: "0 0 24 24", fill: color } as const;
+  switch (name) {
+    case "person":
+      return <svg {...p}><circle cx="12" cy="7" r="4.2" /><path d="M3.5 21c.6-4.6 4-7.4 8.5-7.4s7.9 2.8 8.5 7.4z" /></svg>;
+    case "people":
+      return <svg {...p}><circle cx="8.5" cy="8" r="3.4" /><circle cx="16.5" cy="9" r="2.8" /><path d="M2 20c.4-3.9 3-6.3 6.5-6.3S14.6 16.1 15 20z" /><path d="M15.4 13.9c3.2-.5 5.9 1.6 6.6 5.5h-5.3c-.2-2-.6-3.8-1.3-5.5z" /></svg>;
+    case "group":
+      return <svg {...p}><circle cx="12" cy="6.5" r="3" /><circle cx="5" cy="9" r="2.3" /><circle cx="19" cy="9" r="2.3" /><path d="M6.5 19c.3-3.8 2.5-6.2 5.5-6.2s5.2 2.4 5.5 6.2z" /><path d="M1 18c.2-2.7 1.8-4.4 4-4.4 1 0 1.8.3 2.5.9-.8 1-1.3 2.2-1.5 3.5z" /><path d="M23 18c-.2-2.7-1.8-4.4-4-4.4-1 0-1.8.3-2.5.9.8 1 1.3 2.2 1.5 3.5z" /></svg>;
+    case "calendar":
+      return <svg {...p} fill="none" stroke={color} strokeWidth="2"><rect x="3" y="5" width="18" height="16" rx="2.5" /><path d="M3 10h18M8 3v4M16 3v4" /><path d="M7 14h2M11 14h2M15 14h2M7 17.5h2M11 17.5h2M15 17.5h2" strokeWidth="2.4" /></svg>;
+    case "pin":
+      return <svg {...p}><path d="M12 2a7.5 7.5 0 0 0-7.5 7.5C4.5 15 12 22 12 22s7.5-7 7.5-12.5A7.5 7.5 0 0 0 12 2zm0 10.3a2.8 2.8 0 1 1 0-5.6 2.8 2.8 0 0 1 0 5.6z" /></svg>;
+    case "check":
+      return <svg {...p} fill="none" stroke={color} strokeWidth="2.2"><rect x="4" y="3" width="16" height="18" rx="1.5" /><path d="M7.5 9l2 2 3.5-4M7.5 15.5l2 2 3.5-4" /></svg>;
+    case "chart":
+      return <svg {...p}><rect x="3" y="14" width="4" height="7" /><rect x="10" y="9" width="4" height="12" /><rect x="17" y="4" width="4" height="17" /></svg>;
+  }
+}

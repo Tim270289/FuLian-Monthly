@@ -27,6 +27,9 @@ export default function Publisher({ issueId, pages, disabled, published }: { iss
 
   async function run() {
     if (disabled) return alert(disabled);
+    // 轉圖用的瀏覽器功能在 Safari 上有字型與圖片的相容問題
+    const ua = navigator.userAgent;
+    if (/Safari/.test(ua) && !/Chrome|Chromium|Edg/.test(ua) && !confirm("建議用 Chrome 發布，Safari 轉出的頁面可能缺字或缺圖。仍要繼續嗎？")) return;
     if (!confirm(published ? "更新發布？讀者會看到新版本。" : "確定發布？首頁會出現這一期。")) return;
     setError(null);
     setMounted(true);

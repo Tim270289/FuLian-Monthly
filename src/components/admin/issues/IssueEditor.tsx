@@ -7,6 +7,7 @@ import { MODULES, moduleLabel, type IssuePage, type OnlineIssue } from "@/lib/is
 import type { Member } from "@/lib/members";
 import { renderIssuePages } from "@/magazine/render";
 import { cardClass, inputClass, primaryButton, secondaryButton } from "../ui";
+import { CoverEditor, DynamicsEditor, EventsEditor, RenewalsEditor, StoriesEditor, TalksEditor } from "./ModuleEditors";
 import { HighlightsEditor, ImageEditor, RosterEditor } from "./PageEditors";
 import Publisher from "./Publisher";
 import ScaledPage from "./ScaledPage";
@@ -149,6 +150,12 @@ export default function IssueEditor({ issue, members, chains, colors }: Props) {
               {page.module === "image" && <ImageEditor page={page} onChange={change} {...editorProps} />}
               {page.module === "highlights" && <HighlightsEditor page={page} onChange={change} {...editorProps} />}
               {page.module === "roster" && <RosterEditor page={page} onChange={change} {...editorProps} />}
+              {page.module === "cover" && <CoverEditor page={page} onChange={change} {...editorProps} />}
+              {page.module === "renewals" && <RenewalsEditor page={page} onChange={change} {...editorProps} />}
+              {page.module === "stories" && <StoriesEditor page={page} onChange={change} {...editorProps} />}
+              {page.module === "dynamics" && <DynamicsEditor page={page} onChange={change} {...editorProps} />}
+              {page.module === "talks" && <TalksEditor page={page} onChange={change} {...editorProps} />}
+              {page.module === "events" && <EventsEditor page={page} onChange={change} {...editorProps} />}
             </div>
             <div className="space-y-4">
               {rendered

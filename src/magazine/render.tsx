@@ -2,7 +2,13 @@
 import type { ReactNode } from "react";
 import { moduleLabel, type IssuePage } from "@/lib/issue-types";
 import type { Member } from "@/lib/members";
+import CoverPageView from "./pages/Cover";
+import DynamicsPage from "./pages/Dynamics";
+import EventsPage from "./pages/Events";
 import HighlightsPage from "./pages/Highlights";
+import RenewalsPage from "./pages/Renewals";
+import StoriesPage from "./pages/Stories";
+import TalksPage from "./pages/Talks";
 import ImagePageView from "./pages/ImagePageView";
 import RosterPage from "./pages/Roster";
 import { layoutRoster } from "./roster-layout";
@@ -18,25 +24,50 @@ export function renderIssuePages(pages: IssuePage[], ctx: RenderContext): Render
 
   for (const page of pages) {
     if (page.hidden) continue;
-    if (page.module === "image") {
-      out.push({ key: page.id, sourceId: page.id, label: moduleLabel("image"), node: <ImagePageView image={page.image} /> });
-    } else if (page.module === "highlights") {
-      out.push({ key: page.id, sourceId: page.id, label: moduleLabel("highlights"), node: <HighlightsPage data={page.data} members={byId} pageNumber={number()} /> });
-    } else {
-      const chains = page.data.chains.length > 0 ? ctx.chains.filter((c) => page.data.chains.includes(c)) : ctx.chains;
-      const groups = chains.map((chain) => ({
-        chain,
-        color: ctx.colors[chain] ?? "#1b2a4e",
-        members: ctx.members.filter((m) => m.chain === chain && !m.hidden).sort((a, b) => a.createdAt - b.createdAt),
-      }));
-      layoutRoster(groups).forEach((sheet, i) => {
-        out.push({
-          key: `${page.id}-${i}`,
-          sourceId: page.id,
-          label: `${moduleLabel("roster")}${i > 0 ? `（第 ${i + 1} 頁）` : ""}`,
-          node: <RosterPage title={page.data.title} sheet={sheet} pageNumber={number()} />,
+    const one = (node: ReactNode) => out.push({ key: page.id, sourceId: page.id, label: moduleLabel(page.module), node });
+    switch (page.module) {
+      case "image":
+        one(<ImagePageView image={page.image} />);
+        break;
+      case "cover":
+        one(<CoverPageView data={page.data} />);
+        break;
+      case "highlights":
+        one(<HighlightsPage data={page.data} members={byId} pageNumber={number()} />);
+        break;
+      case "renewals":
+        one(<RenewalsPage data={page.data} members={byId} pageNumber={number()} />);
+        break;
+      case "stories":
+        one(<StoriesPage data={page.data} members={byId} pageNumber={number()} />);
+        break;
+      case "dynamics":
+        one(<DynamicsPage data={page.data} pageNumber={number()} />);
+        break;
+      case "talks":
+        one(<TalksPage data={page.data} members={byId} pageNumber={number()} />);
+        break;
+      case "events":
+        one(<EventsPage data={page.data} pageNumber={number()} />);
+        break;
+      case "roster": {
+        const data = page.data;
+        const chains = data.chains.length > 0 ? ctx.chains.filter((c) => data.chains.includes(c)) : ctx.chains;
+        const groups = chains.map((chain) => ({
+          chain,
+          color: ctx.colors[chain] ?? "#1b2a4e",
+          members: ctx.members.filter((m) => m.chain === chain && !m.hidden).sort((a, b) => a.createdAt - b.createdAt),
+        }));
+        layoutRoster(groups).forEach((sheet, i) => {
+          out.push({
+            key: `${page.id}-${i}`,
+            sourceId: page.id,
+            label: `${moduleLabel("roster")}${i > 0 ? `（第 ${i + 1} 頁）` : ""}`,
+            node: <RosterPage title={data.title} sheet={sheet} pageNumber={number()} />,
+          });
         });
-      });
+        break;
+      }
     }
   }
   return out;

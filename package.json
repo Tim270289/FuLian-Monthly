@@ -10,7 +10,6 @@
     "pages": "node scripts/pdf-to-pages.mjs",
     "og": "node scripts/og-image.mjs",
     "icons": "node scripts/make-icons.mjs",
-    "studio:export": "node scripts/studio-export.mjs",
     "studio:photos": "node scripts/studio-photos.mjs"
   },
   "dependencies": {

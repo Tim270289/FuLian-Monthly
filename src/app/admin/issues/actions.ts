@@ -32,7 +32,7 @@ export async function createIssue(fd: FormData): Promise<Result> {
       { role: "總編輯", name: "洪孟新", note: "塗料雕塑藝術工程" },
       { role: "校稿", name: "陳奎翔", note: "社群經營" },
     ],
-    pages: [newPage("image", randomUUID()), newPage("highlights", randomUUID()), newPage("roster", randomUUID())],
+    pages: (["cover", "highlights", "renewals", "stories", "dynamics", "talks", "events", "roster"] as ModuleKey[]).map((m) => newPage(m, randomUUID(), id)),
     createdAt: now,
     updatedAt: now,
   };
@@ -58,7 +58,7 @@ export async function updateIssueMeta(id: string, meta: { title: string; summary
 
 export async function addPage(id: string, module: ModuleKey): Promise<Result> {
   await requireAdmin();
-  await updateOnlineIssue(id, (i) => i.pages.push(newPage(module, randomUUID())));
+  await updateOnlineIssue(id, (i) => i.pages.push(newPage(module, randomUUID(), id)));
   refresh();
   return {};
 }

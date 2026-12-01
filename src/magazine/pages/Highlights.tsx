@@ -74,6 +74,9 @@ export default function HighlightsPage({ data, members, pageNumber }: { data: Hi
   return (
     <PageFrame pageNumber={pageNumber}>
       <PageHeader title={data.title || "富聯高光時刻"} laurels />
+      {data.medals.length === 0 && data.awards.length === 0 && (
+        <p className="absolute inset-x-0 top-[900px] text-center text-[44px] text-stone-400">請在左側新增金質獎章或優秀會員獎狀</p>
+      )}
       <main className="absolute inset-x-0 top-[292px] flex flex-col">
         {data.medals.length > 0 && (
           <section className="flex flex-col items-center">

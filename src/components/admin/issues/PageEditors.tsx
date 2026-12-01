@@ -1,11 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import { uploadIssueImage } from "@/app/admin/issues/actions";
 import type { HighlightsPage, ImagePage, IssuePage, RosterPage } from "@/lib/issue-types";
 import type { Member } from "@/lib/members";
-import { prepareUpload } from "@/magazine/capture";
 import { inputClass, secondaryButton } from "../ui";
+import ImageUpload from "./ImageUpload";
 import MemberSelect from "./MemberSelect";
 
 const small = `${secondaryButton} !px-2 !py-1 !text-xs`;
@@ -22,32 +20,10 @@ function move<T>(list: T[], i: number, offset: number) {
 }
 
 export function ImageEditor({ page, onChange, issueId }: EditorProps<ImagePage>) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  async function upload(file?: File) {
-    if (!file) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const fd = new FormData();
-      fd.set("issueId", issueId);
-      fd.set("file", await prepareUpload(file));
-      const result = await uploadIssueImage(fd);
-      if (result.error || !result.url) throw new Error(result.error ?? "上傳失敗");
-      onChange({ ...page, image: result.url });
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "上傳失敗");
-    }
-    setBusy(false);
-  }
   return (
     <div className="space-y-2">
       <p className="text-sm text-stone-600 dark:text-stone-400">上傳一整頁圖片（建議 1600×2133，直式 3:4）。比例不同時會裁切填滿。</p>
-      <label className={`${secondaryButton} inline-block cursor-pointer`}>
-        {busy ? "上傳中…" : page.image ? "更換圖片" : "上傳圖片"}
-        <input type="file" accept="image/png,image/jpeg,image/*" className="sr-only" disabled={busy} onChange={(e) => upload(e.target.files?.[0])} />
-      </label>
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      <ImageUpload issueId={issueId} label="圖片" value={page.image} removable={false} onChange={(image) => onChange({ ...page, image })} />
     </div>
   );
 }
