@@ -2,6 +2,7 @@ import "server-only";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Redis } from "@upstash/redis";
+import type { PhotoCrop } from "@/lib/member-photo";
 
 // 會員總名單與產業鏈的儲存層（後台各模組共用）
 // 正式環境：Upstash Redis（跟瀏覽次數同一個資料庫）
@@ -16,6 +17,10 @@ export type Member = {
   chain: string;
   /** 去背照網址 */
   photo?: string;
+  /** 取景（不裁切原圖）；沒有就用預設：寬度填滿、上緣對齊 */
+  crop?: PhotoCrop;
+  /** 隱藏：暫停、退會等，各模組挑人時不會出現 */
+  hidden?: boolean;
   createdAt: number;
   updatedAt: number;
 };
@@ -31,7 +36,22 @@ export const DEFAULT_CHAINS = [
   "企業公關與採購服務",
 ];
 
+/** 001 期「會員夥伴」名冊各產業鏈的圓框底色（從月刊頁面取樣） */
+export const DEFAULT_CHAIN_COLORS: Record<string, string> = {
+  食品通路服務: "#3370a7",
+  企業資產: "#ffb142",
+  大健康產業服務: "#53bec1",
+  身心靈與美學: "#e47a74",
+  建築工程與土地升級: "#a94b37",
+  貿易代理與製造代工: "#71ab71",
+  企業公關與採購服務: "#f95a5e",
+};
+
+/** 新增的產業鏈還沒設定顏色時用月刊的深藍 */
+export const FALLBACK_CHAIN_COLOR = "#1b2a4e";
+
 const MEMBERS_KEY = "fulian:members";
+const CHAIN_COLORS_KEY = "fulian:chain-colors";
 const CHAINS_KEY = "fulian:chains";
 
 type Store = {
@@ -90,6 +110,15 @@ export async function listChains(): Promise<string[]> {
 
 export async function saveChains(chains: string[]) {
   await db().set(CHAINS_KEY, chains);
+}
+
+/** 每個產業鏈的顏色（自己設定過的優先，其次是月刊預設色） */
+export async function listChainColors(): Promise<Record<string, string>> {
+  return { ...DEFAULT_CHAIN_COLORS, ...((await db().get<Record<string, string>>(CHAIN_COLORS_KEY)) ?? {}) };
+}
+
+export async function saveChainColors(colors: Record<string, string>) {
+  await db().set(CHAIN_COLORS_KEY, colors);
 }
 
 export async function listMembers(): Promise<Member[]> {

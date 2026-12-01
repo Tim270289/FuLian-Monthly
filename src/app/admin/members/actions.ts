@@ -3,7 +3,8 @@
 import { randomUUID } from "node:crypto";
 import { refresh } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
-import { listChains, listMembers, saveChains, saveMembers, type Member } from "@/lib/members";
+import { isValidCrop, type PhotoCrop } from "@/lib/member-photo";
+import { listChainColors, listChains, listMembers, saveChainColors, saveChains, saveMembers, type Member } from "@/lib/members";
 import { removePhoto, savePhoto } from "@/lib/photo-storage";
 
 export type Result = { error?: string };
@@ -34,7 +35,10 @@ export async function saveMember(fd: FormData): Promise<Result> {
     const url = hasPhoto ? await savePhoto(photo, "members") : existing?.photo;
     const now = Date.now();
     if (existing) {
-      if (hasPhoto) await removePhoto(existing.photo);
+      if (hasPhoto) {
+        await removePhoto(existing.photo);
+        delete existing.crop; // 換了照片，原本的取景不適用
+      }
       Object.assign(existing, { name, profession, chain, photo: url, updatedAt: now });
     } else {
       members.push({ id: randomUUID(), name, profession, chain, photo: url, createdAt: now, updatedAt: now } satisfies Member);
@@ -43,6 +47,21 @@ export async function saveMember(fd: FormData): Promise<Result> {
   } catch (error) {
     return { error: error instanceof Error ? error.message : "儲存失敗" };
   }
+  refresh();
+  return {};
+}
+
+/** 儲存照片取景（只記錄位置與縮放，原圖不變）；crop 為 null 時恢復預設 */
+export async function saveCrop(id: string, crop: PhotoCrop | null): Promise<Result> {
+  await requireAdmin();
+  if (crop !== null && !isValidCrop(crop)) return { error: "取景數值不正確" };
+  const members = await listMembers();
+  const target = members.find((m) => m.id === id);
+  if (!target) return { error: "找不到這位會員，可能已被刪除" };
+  if (crop) target.crop = { s: crop.s, x: crop.x, y: crop.y };
+  else delete target.crop;
+  target.updatedAt = Date.now();
+  await saveMembers(members);
   refresh();
   return {};
 }
@@ -78,8 +97,33 @@ export async function renameChain(from: string, to: string): Promise<Result> {
   if (!chains.includes(from)) return { error: "找不到這個產業鏈" };
   if (name !== from && chains.includes(name)) return { error: "已經有這個產業鏈了" };
   await saveChains(chains.map((c) => (c === from ? name : c)));
+  const colors = await listChainColors();
+  if (colors[from]) await saveChainColors({ ...colors, [name]: colors[from] });
   const members = await listMembers();
   if (members.some((m) => m.chain === from)) await saveMembers(members.map((m) => (m.chain === from ? { ...m, chain: name } : m)));
+  refresh();
+  return {};
+}
+
+export async function setChainColor(name: string, color: string): Promise<Result> {
+  await requireAdmin();
+  if (!/^#[0-9a-f]{6}$/i.test(color)) return { error: "顏色格式不正確" };
+  if (!(await listChains()).includes(name)) return { error: "找不到這個產業鏈" };
+  await saveChainColors({ ...(await listChainColors()), [name]: color.toLowerCase() });
+  refresh();
+  return {};
+}
+
+/** 隱藏或恢復會員（不刪資料，卡片變灰，各模組挑人時不會出現） */
+export async function setMemberHidden(id: string, hidden: boolean): Promise<Result> {
+  await requireAdmin();
+  const members = await listMembers();
+  const target = members.find((m) => m.id === id);
+  if (!target) return { error: "找不到這位會員，可能已被刪除" };
+  if (hidden) target.hidden = true;
+  else delete target.hidden;
+  target.updatedAt = Date.now();
+  await saveMembers(members);
   refresh();
   return {};
 }

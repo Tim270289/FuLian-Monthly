@@ -1,0 +1,5 @@
+rare-cjk.woff2 是從「遍黑體 Plangothic」(PlangothicP1-Regular, V2.9.5795) 抽出的罕用字子集。
+https://github.com/Fitzgerald-Porthmouth-Koenigsegg/Plangothic_Project
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+https://openfontlicense.org

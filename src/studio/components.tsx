@@ -8,8 +8,8 @@ export const PAGE_H = 2133;
 export const NAVY = "#1d2a4b";
 export const PAPER = "#f8f7f5";
 
-const SERIF = '"Noto Serif TC", "Songti TC", serif';
-const SANS = '"Noto Sans TC", "PingFang TC", sans-serif';
+const SERIF = '"Noto Serif TC", "Songti TC", "FuLian Rare", serif';
+const SANS = '"Noto Sans TC", "PingFang TC", "FuLian Rare", sans-serif';
 export const fonts = { serif: SERIF, sans: SANS };
 
 /** studio/assets/ 裡的素材網址 */

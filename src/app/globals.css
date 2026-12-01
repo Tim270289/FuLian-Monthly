@@ -1,5 +1,14 @@
 @import "tailwindcss";
 
+/* 罕用字補字：一般字型沒有收的字（例如會員姓名「謝昀𩢴」的 U+298B4），只有頁面出現這些字時才會下載
+   字型取自遍黑體 Plangothic（SIL OFL），重新產生見 scripts/make-rare-font.sh */
+@font-face {
+  font-family: "FuLian Rare";
+  src: url("/fonts/rare-cjk.woff2") format("woff2");
+  unicode-range: U+298B4;
+  font-display: swap;
+}
+
 /* dark: 全站深色模式，由 <html data-reader-theme="dark"> 開啟（設定頁與閱讀頁的切換按鈕共用） */
 @custom-variant dark (&:where([data-reader-theme="dark"], [data-reader-theme="dark"] *));
 
@@ -23,7 +32,7 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  font-family: var(--font-geist-sans), "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", "FuLian Rare", sans-serif;
 }
 
 /* 放大閱讀的翻頁動畫：新頁面以書脊為軸轉入（往後翻從右側、往前翻從左側） */
