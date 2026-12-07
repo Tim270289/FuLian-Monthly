@@ -95,6 +95,14 @@ export default function MemberForm({ chains, member, onDone }: { chains: string[
             ))}
           </select>
         </label>
+        <label className="block">
+          <span className="mb-1 block text-sm text-stone-600 dark:text-stone-300">公司與職稱</span>
+          <input name="company" maxLength={60} defaultValue={member?.company} placeholder="例如 蜂電綠能有限公司 負責人" className={inputClass} />
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-sm text-stone-600 dark:text-stone-300">介紹（可換行）</span>
+          <textarea name="intro" rows={3} maxLength={400} defaultValue={member?.intro} placeholder="一兩句介紹或品牌簡介，領導團隊、畢業導生頁面會自動帶出" className={inputClass} />
+        </label>
         {error && (
           <p role="alert" className="text-sm text-red-600 dark:text-red-400">
             {error}

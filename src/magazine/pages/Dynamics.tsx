@@ -1,5 +1,5 @@
 // 模組：富聯動能（教育培訓大回顧＋累計成績），版面照 001 期第 5 頁
-import type { DynamicsData } from "@/lib/issue-types";
+import { formatPercent, statPercent, type DynamicsData } from "@/lib/issue-types";
 import { Icon, NAVY, PageFrame, PageHeader, Pill, SERIF } from "../theme";
 
 const STAT_ICONS = ["group", "people", "check", "chart"] as const;
@@ -66,9 +66,7 @@ export default function DynamicsPage({ data, pageNumber }: { data: DynamicsData;
                   <span className="ml-[16px] w-[480px] whitespace-nowrap" style={{ fontSize: 58, fontWeight: 900, letterSpacing: "0.22em", lineHeight: 1.35 }}>
                     {s.label}
                   </span>
-                  <span className="flex-1 whitespace-nowrap text-center" style={{ fontSize: 60, fontWeight: 900, letterSpacing: "0.04em", lineHeight: 1.35 }}>
-                    {s.value}
-                  </span>
+                  <StatValue value={s.value} target={s.target} />
                 </div>
               ))}
             </div>
@@ -80,5 +78,40 @@ export default function DynamicsPage({ data, pageNumber }: { data: DynamicsData;
         </div>
       </div>
     </PageFrame>
+  );
+}
+
+/** 累計成績右側：沒填目標只顯示數字；有目標就顯示「數字／目標」、達成率與數據條 */
+function StatValue({ value, target }: { value: string; target?: string }) {
+  const pct = statPercent(value, target);
+  if (pct === null) {
+    return (
+      <span className="flex-1 whitespace-nowrap text-center" style={{ fontSize: 60, fontWeight: 900, letterSpacing: "0.04em", lineHeight: 1.35 }}>
+        {value}
+      </span>
+    );
+  }
+  const reached = pct >= 100;
+  return (
+    <div className="flex-1 py-[6px]">
+      <div className="flex items-baseline justify-between whitespace-nowrap">
+        <span>
+          <span style={{ fontSize: 52, fontWeight: 900, letterSpacing: "0.02em", lineHeight: 1.15 }}>{value}</span>
+          <span className="ml-[10px] text-[#777]" style={{ fontSize: 26, fontWeight: 700, letterSpacing: "0.04em" }}>
+            ／目標 {target}
+          </span>
+        </span>
+        <span style={{ fontSize: 44, fontWeight: 900, color: reached ? "#b8862f" : "#c62828", lineHeight: 1.15 }}>{formatPercent(pct)}</span>
+      </div>
+      <div className="mt-[8px] h-[18px] overflow-hidden rounded-full" style={{ background: "#ebe6dc" }}>
+        <div
+          className="h-full rounded-full"
+          style={{
+            width: `${Math.min(pct, 100)}%`,
+            background: reached ? "linear-gradient(90deg,#d9b25f,#b8862f)" : "linear-gradient(90deg,#c62828,#1d2a4b)",
+          }}
+        />
+      </div>
+    </div>
   );
 }

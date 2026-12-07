@@ -13,6 +13,9 @@ const longest = (text: string) => Math.max(...text.split("\n").map((l) => l.leng
 function LeaderRow({ leader, member, flip, top }: { leader: Leader; member?: Member; flip: boolean; top: number }) {
   // 偶數列（從 0 起算）：人像在左、長條右端圓角；奇數列：人像在右、長條左端圓角
   const textLeft = flip ? 228 : 505;
+  // 這期沒特別填，就用會員總名單的公司與職稱、介紹
+  const company = leader.company || member?.company || "";
+  const desc = leader.desc || member?.intro || "";
   return (
     <>
       <div className="absolute text-[38px] font-black tracking-[0.1em]" style={{ top: top - 58, left: textLeft, color: RED }}>
@@ -37,10 +40,10 @@ function LeaderRow({ leader, member, flip, top }: { leader: Leader; member?: Mem
           <span className="text-[76px] font-black tracking-[0.1em]">{member?.name ?? "（請選會員）"}</span>
           <span className="text-[54px] font-light tracking-[0.06em]">{member?.profession}</span>
         </div>
-        {leader.company && <div className="mt-[6px] whitespace-nowrap text-[40px] font-black tracking-[0.08em]">{leader.company}</div>}
-        {leader.desc && (
-          <div className="mt-[4px] whitespace-pre-line font-light leading-[1.25]" style={{ fontSize: longest(leader.desc) > 26 ? 27 : 30, letterSpacing: longest(leader.desc) > 26 ? "0.03em" : "0.08em" }}>
-            {leader.desc}
+        {company && <div className="mt-[6px] whitespace-nowrap text-[40px] font-black tracking-[0.08em]">{company}</div>}
+        {desc && (
+          <div className="mt-[4px] whitespace-pre-line font-light leading-[1.25]" style={{ fontSize: longest(desc) > 26 ? 27 : 30, letterSpacing: longest(desc) > 26 ? "0.03em" : "0.08em" }}>
+            {desc}
           </div>
         )}
       </div>

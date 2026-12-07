@@ -45,7 +45,8 @@ export type DynamicsData = {
   cards: { title: string; bullets: string[] }[];
   statsLabel: string;
   period: string;
-  stats: { label: string; value: string }[];
+  /** target：標準目標數量（有填就算達成率並畫數據條） */
+  stats: { label: string; value: string; target?: string }[];
   totalLabel: string;
   totalValue: string;
 };
@@ -239,4 +240,23 @@ export function newPage(module: ModuleKey, id: string, issueId = ""): IssuePage 
     case "roster":
       return { id, module, data: { title: "第十一屆會員夥伴", chains: [] } };
   }
+}
+
+/** 從「86人」「$1,234,567」這類文字取出數字；取不到回傳 null */
+export function parseStatNumber(text?: string): number | null {
+  const m = (text ?? "").replace(/,/g, "").match(/-?\d+(\.\d+)?/);
+  return m ? Number(m[0]) : null;
+}
+
+/** 累計成績達成率（實際 ÷ 目標，0 以上，可超過 100）；目標沒填或為 0 回傳 null */
+export function statPercent(value?: string, target?: string): number | null {
+  const v = parseStatNumber(value);
+  const t = parseStatNumber(target);
+  if (v === null || !t) return null;
+  return Math.max(0, (v / t) * 100);
+}
+
+export function formatPercent(p: number | null): string {
+  if (p === null) return "";
+  return `${p >= 10 ? Math.round(p) : Math.round(p * 10) / 10}%`;
 }

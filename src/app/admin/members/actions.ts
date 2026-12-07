@@ -5,6 +5,7 @@ import { refresh } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { isValidCrop, type PhotoCrop } from "@/lib/member-photo";
 import { listChainColors, listChains, listMembers, saveChainColors, saveChains, saveMembers, type Member } from "@/lib/members";
+import { PROFILES_001 } from "@/lib/member-profiles-001";
 import { removePhoto, savePhoto } from "@/lib/photo-storage";
 
 export type Result = { error?: string };
@@ -19,7 +20,10 @@ export async function saveMember(fd: FormData): Promise<Result> {
   const name = text(fd, "name");
   const profession = text(fd, "profession");
   const chain = text(fd, "chain");
+  const company = text(fd, "company");
+  const intro = String(fd.get("intro") ?? "").replace(/\r\n/g, "\n").trim();
   if (!name) return { error: "請填姓名" };
+  if (company.length > 60 || intro.length > 400) return { error: "公司與職稱或介紹太長" };
   if (name.length > 20 || profession.length > 40) return { error: "姓名或專業別太長" };
   if (!(await listChains()).includes(chain)) return { error: "請選擇產業鏈" };
 
@@ -39,9 +43,9 @@ export async function saveMember(fd: FormData): Promise<Result> {
         await removePhoto(existing.photo);
         delete existing.crop; // 換了照片，原本的取景不適用
       }
-      Object.assign(existing, { name, profession, chain, photo: url, updatedAt: now });
+      Object.assign(existing, { name, profession, chain, company, intro, photo: url, updatedAt: now });
     } else {
-      members.push({ id: randomUUID(), name, profession, chain, photo: url, createdAt: now, updatedAt: now } satisfies Member);
+      members.push({ id: randomUUID(), name, profession, chain, company, intro, photo: url, createdAt: now, updatedAt: now } satisfies Member);
     }
     await saveMembers(members);
   } catch (error) {
@@ -146,4 +150,31 @@ export async function deleteChain(name: string): Promise<Result> {
   await saveChains((await listChains()).filter((c) => c !== name));
   refresh();
   return {};
+}
+
+/** 從 001 期月刊帶入公司與職稱、介紹：只補空白的欄位，已經填過的不會被蓋掉 */
+export async function importProfiles001(): Promise<Result & { filled?: number; names?: string[] }> {
+  await requireAdmin();
+  const members = await listMembers();
+  const names: string[] = [];
+  for (const m of members) {
+    const p = PROFILES_001[m.name];
+    if (!p) continue;
+    let changed = false;
+    if (!m.company && p.company) {
+      m.company = p.company;
+      changed = true;
+    }
+    if (!m.intro && p.intro) {
+      m.intro = p.intro;
+      changed = true;
+    }
+    if (changed) {
+      m.updatedAt = Date.now();
+      names.push(m.name);
+    }
+  }
+  if (names.length) await saveMembers(members);
+  refresh();
+  return { filled: names.length, names };
 }

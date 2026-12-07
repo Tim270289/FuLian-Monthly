@@ -41,7 +41,7 @@ function GraduateBlock({ g, members }: { g: Graduate; members: Map<string, Membe
           <br />
           簡介
         </div>
-        <div className="max-h-[300px] overflow-hidden whitespace-pre-line text-[26px] leading-[1.42] tracking-[0.05em]">{g.intro || "（請填品牌簡介）"}</div>
+        <div className="max-h-[300px] overflow-hidden whitespace-pre-line text-[26px] leading-[1.42] tracking-[0.05em]">{g.intro || m?.intro || "（請填品牌簡介）"}</div>
       </div>
       {/* 紅色理想合作對象條 */}
       <div className="absolute left-[545px] right-[90px] top-[370px] flex h-[100px] items-center rounded-r-[24px] pl-[50px] text-white" style={{ background: RED }}>

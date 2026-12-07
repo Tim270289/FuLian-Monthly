@@ -48,6 +48,7 @@ export default function MemberCard({ member, chains, color }: { member: Member; 
           {member.hidden && <span className="ml-2 rounded bg-stone-300 px-1.5 py-0.5 text-[10px] font-normal text-stone-600 dark:bg-stone-700 dark:text-stone-300">已隱藏</span>}
         </p>
         <p className={`truncate text-sm ${member.hidden ? "text-stone-400" : "text-stone-600 dark:text-stone-400"}`}>{member.profession || "（未填專業別）"}</p>
+        {member.company && <p className="truncate text-xs text-stone-500 dark:text-stone-400">{member.company}</p>}
         <div className="mt-auto flex flex-wrap gap-1.5 pt-2">
           <button type="button" onClick={() => setEditing(true)} className={small}>
             編輯

@@ -1,6 +1,7 @@
 "use client";
 
 import type { BackCoverPage, CoverPage, DynamicsPage, EventsPage, Graduate, GraduatesPage, LeadershipPage, RenewalsPage, StoriesPage, TalksPage } from "@/lib/issue-types";
+import { formatPercent, statPercent } from "@/lib/issue-types";
 import type { Member } from "@/lib/members";
 import { inputClass, secondaryButton } from "../ui";
 import ImageUpload from "./ImageUpload";
@@ -99,10 +100,13 @@ export function DynamicsEditor({ page, onChange }: P<DynamicsPage>) {
         <legend className={legend}>累計成績</legend>
         <Field name="小標" value={d.statsLabel} onChange={(statsLabel) => set({ statsLabel })} />
         <Field name="統計期間" value={d.period} onChange={(period) => set({ period })} placeholder="2026/05/01 至 2026/10/31" />
+        <p className="text-xs text-neutral-500">項目／實際數字／標準目標：填了目標會自動算達成率，月刊上顯示數據條</p>
         {d.stats.map((s, i) => (
-          <div key={i} className="grid grid-cols-2 gap-2">
+          <div key={i} className="grid grid-cols-[1.2fr_1fr_1fr_3.5rem] items-center gap-2">
             <input value={s.label} onChange={(e) => set({ stats: d.stats.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)) })} className={inputClass} />
-            <input value={s.value} placeholder="例如 86人" onChange={(e) => set({ stats: d.stats.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)) })} className={inputClass} />
+            <input value={s.value} placeholder="實際 86人" onChange={(e) => set({ stats: d.stats.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)) })} className={inputClass} />
+            <input value={s.target ?? ""} placeholder="目標 100人" onChange={(e) => set({ stats: d.stats.map((x, j) => (j === i ? { ...x, target: e.target.value } : x)) })} className={inputClass} />
+            <span className="text-right text-sm tabular-nums text-neutral-500">{formatPercent(statPercent(s.value, s.target)) || "—"}</span>
           </div>
         ))}
         <div className="grid grid-cols-2 gap-2">
@@ -112,6 +116,11 @@ export function DynamicsEditor({ page, onChange }: P<DynamicsPage>) {
       </fieldset>
     </div>
   );
+}
+
+/** 會員總名單裡的公司與職稱／介紹，給編輯器當灰字提示（留空時月刊會用這份） */
+function fromMember(members: Member[], id: string, key: "company" | "intro") {
+  return members.find((m) => m.id === id)?.[key] ?? "";
 }
 
 const emptyGraduate = (): Graduate => ({ memberId: "", intro: "", partners: "", inviterId: "", mentorId: "", viceMentorId: "" });
@@ -130,7 +139,7 @@ export function GraduatesEditor({ page, onChange, members, chains, issueId }: P<
           <div key={i} className={box}>
             <p className="text-sm font-semibold text-stone-700 dark:text-stone-300">第 {i + 1} 位</p>
             <MemberSelect {...pick} value={g.memberId} onChange={(memberId) => up({ memberId })} />
-            <Field name="品牌簡介（可換行）" rows={5} value={g.intro} onChange={(intro) => up({ intro })} />
+            <Field name="品牌簡介（可換行，留空帶出會員總名單的介紹）" rows={5} value={g.intro} onChange={(intro) => up({ intro })} placeholder={fromMember(members, g.memberId, "intro")} />
             <Field name="理想合作對象" value={g.partners} onChange={(partners) => up({ partners })} placeholder="家事律師 企業顧問 勞資顧問" />
             <span className={label}>QR Code（選填）</span>
             <ImageUpload issueId={issueId} label="QR Code" value={g.qr} onChange={(qr) => up({ qr })} />
@@ -192,7 +201,7 @@ export function LeadershipEditor({ page, onChange, members, chains }: P<Leadersh
   return (
     <div className="space-y-4">
       <Field name="頁面標題" value={d.title} onChange={(title) => set({ title })} />
-      <p className="text-xs text-stone-500">一頁 4 位，超過自動分頁（第二頁起不重複標題，跟 001 期一樣）。</p>
+      <p className="text-xs text-stone-500">一頁 4 位，超過自動分頁（第二頁起不重複標題，跟 001 期一樣）。公司與職稱、介紹留空會自動帶出會員總名單的資料（灰字），這期要不同再填。</p>
       {d.leaders.map((l, i) => {
         const up = (patch: Partial<typeof l>) => set({ leaders: d.leaders.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
         return (
@@ -201,8 +210,8 @@ export function LeadershipEditor({ page, onChange, members, chains }: P<Leadersh
               <input value={l.role} placeholder="職稱" onChange={(e) => up({ role: e.target.value })} className={inputClass} />
               <MemberSelect members={members} chains={chains} value={l.memberId} onChange={(memberId) => up({ memberId })} />
             </div>
-            <input value={l.company} placeholder="公司與職稱，例如 蜂電綠能有限公司 負責人" onChange={(e) => up({ company: e.target.value })} className={inputClass} />
-            <textarea rows={2} value={l.desc} placeholder="一兩句介紹（可換行）" onChange={(e) => up({ desc: e.target.value })} className={inputClass} />
+            <input value={l.company} placeholder={fromMember(members, l.memberId, "company") || "公司與職稱，例如 蜂電綠能有限公司 負責人"} onChange={(e) => up({ company: e.target.value })} className={inputClass} />
+            <textarea rows={2} value={l.desc} placeholder={fromMember(members, l.memberId, "intro") || "一兩句介紹（可換行）"} onChange={(e) => up({ desc: e.target.value })} className={inputClass} />
             <ListTools list={d.leaders} i={i} set={(leaders) => set({ leaders })} />
           </div>
         );

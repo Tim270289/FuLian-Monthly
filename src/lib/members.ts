@@ -11,6 +11,10 @@ export type Member = {
   profession: string;
   /** 產業鏈，例如 建築工程與土地升級 */
   chain: string;
+  /** 公司與職稱，例如 蜂電綠能有限公司 負責人（領導團隊等頁面會自動帶出） */
+  company?: string;
+  /** 介紹／品牌簡介（可換行；領導團隊、畢業導生頁面會自動帶出） */
+  intro?: string;
   /** 去背照網址 */
   photo?: string;
   /** 取景（不裁切原圖）；沒有就用預設：寬度填滿、上緣對齊 */

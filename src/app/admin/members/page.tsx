@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import ChainManager from "@/components/admin/ChainManager";
 import MemberCard from "@/components/admin/MemberCard";
+import ImportProfilesButton from "@/components/admin/ImportProfilesButton";
 import MemberForm from "@/components/admin/MemberForm";
 import { cardClass } from "@/components/admin/ui";
 import { FALLBACK_CHAIN_COLOR, listChainColors, listChains, listMembers, membersAvailable } from "@/lib/members";
@@ -66,6 +67,7 @@ async function MemberDirectory() {
         <h2 className="mb-1 text-lg font-semibold text-stone-900 dark:text-stone-100">產業鏈</h2>
         <p className="mb-3 text-xs text-stone-500 dark:text-stone-400">月刊會員名冊照這個順序分區，色塊是名冊圓框的顏色。共 {members.length} 位會員。</p>
         <ChainManager chains={chains} counts={counts} colors={Object.fromEntries(chains.map((c) => [c, colorOf(c)]))} />
+        <ImportProfilesButton />
       </aside>
     </div>
   );
