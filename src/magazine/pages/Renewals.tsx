@@ -46,22 +46,25 @@ function RenewalCard({ item, member }: { item: Renewal; member?: Member }) {
 }
 
 /** 續約會員區塊（標題＋一排 4 位），由 FlowPage 排進月刊頁 */
-export function RenewalsSection({ title, renewals, members }: { title: string; renewals: Renewal[]; members: Map<string, Member> }) {
+export function RenewalsSection({ title, renewals, members, scale = 1 }: { title: string; renewals: Renewal[]; members: Map<string, Member>; scale?: number }) {
   const rows = Array.from({ length: Math.ceil(renewals.length / 4) }, (_, i) => renewals.slice(i * 4, i * 4 + 4));
   return (
     <div className="flex flex-col">
       <SectionTitle text={title} />
-      <div className="flex flex-col" style={{ marginTop: RENEWAL_HEAD_GAP, gap: RENEWAL_GAP }}>
+      <div className="flex flex-col" style={{ marginTop: RENEWAL_HEAD_GAP, gap: RENEWAL_GAP * scale }}>
         {renewals.length === 0 ? (
           <p className="text-center text-[44px] text-stone-400" style={{ height: EMPTY_H, lineHeight: `${EMPTY_H}px` }}>
             請在左側新增續約會員
           </p>
         ) : (
           rows.map((row, r) => (
-            <div key={r} className="flex justify-center gap-[24px] overflow-hidden" style={{ height: RENEWAL_ROW_H }}>
-              {row.map((item, i) => (
-                <RenewalCard key={i} item={item} member={members.get(item.memberId)} />
-              ))}
+            // 人少時整排等比例放大（scale 由 flow-layout 依剩餘空間決定）
+            <div key={r} className="flex justify-center" style={{ height: RENEWAL_ROW_H * scale }}>
+              <div className="flex gap-[24px]" style={{ height: RENEWAL_ROW_H, transform: scale !== 1 ? `scale(${scale})` : undefined, transformOrigin: "top center" }}>
+                {row.map((item, i) => (
+                  <RenewalCard key={i} item={item} member={members.get(item.memberId)} />
+                ))}
+              </div>
             </div>
           ))
         )}

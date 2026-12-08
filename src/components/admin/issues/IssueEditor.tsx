@@ -10,6 +10,7 @@ import { cardClass, inputClass, primaryButton, secondaryButton } from "../ui";
 import { BackCoverEditor, CoverEditor, DynamicsEditor, EventsEditor, GraduatesEditor, LeadershipEditor, RenewalsEditor, StoriesEditor, TalksEditor } from "./ModuleEditors";
 import { HighlightsEditor, ImageEditor, RosterEditor } from "./PageEditors";
 import Publisher from "./Publisher";
+import FlowGuide from "./FlowGuide";
 import ScaledPage from "./ScaledPage";
 
 const small = `${secondaryButton} !px-2 !py-1 !text-xs`;
@@ -157,6 +158,7 @@ export default function IssueEditor({ issue, members, chains, colors }: Props) {
               {page.module === "backcover" && <BackCoverEditor page={page} onChange={change} {...editorProps} />}
               {page.module === "graduates" && <GraduatesEditor page={page} onChange={change} {...editorProps} />}
               {page.module === "renewals" && <RenewalsEditor page={page} onChange={change} {...editorProps} />}
+              {(page.module === "graduates" || page.module === "renewals") && <FlowGuide pages={draftPages} selectedId={page.id} />}
               {page.module === "leadership" && <LeadershipEditor page={page} onChange={change} {...editorProps} />}
               {page.module === "stories" && <StoriesEditor page={page} onChange={change} {...editorProps} />}
               {page.module === "dynamics" && <DynamicsEditor page={page} onChange={change} {...editorProps} />}

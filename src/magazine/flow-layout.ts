@@ -23,7 +23,15 @@ export const RENEWALS_PER_ROW = 4;
 export type FlowSection =
   | { kind: "graduates"; sourceId: string; title: string; items: Graduate[] }
   | { kind: "renewals"; sourceId: string; title: string; items: Renewal[] };
-export type FlowSheet = { sections: FlowSection[] };
+/** scale：續約會員卡片放大倍率；gap：區塊之間的距離（人少時加大，把整頁排滿） */
+export type FlowSheet = { sections: FlowSection[]; scale: number; gap: number };
+
+/** 人少時續約會員最多放大到幾倍 */
+const MAX_SCALE = 1.6;
+/** 續約會員一排的寬度上限（頁寬 1600，左右留邊） */
+const ROW_MAX_W = 1480;
+const CARD_W = 350;
+const CARD_GAP = 24;
 
 type Unit<T> = T[];
 
@@ -44,7 +52,7 @@ export function layoutFlow(pages: (GraduatesPage | RenewalsPage)[]): FlowSheet[]
   let cur: FlowSheet | null = null;
   let used = 0;
   const open = () => {
-    cur = { sections: [] };
+    cur = { sections: [], scale: 1, gap: SECTION_GAP };
     sheets.push(cur);
     used = 0;
   };
@@ -84,5 +92,34 @@ export function layoutFlow(pages: (GraduatesPage | RenewalsPage)[]): FlowSheet[]
       if (idx < units.length) open();
     } while (idx < units.length);
   }
+  sheets.forEach(fillSheet);
   return sheets;
+}
+
+/** 區塊實際高度（續約會員依放大倍率） */
+function scaledHeight(sec: FlowSection, scale: number) {
+  if (sec.kind === "graduates") return sectionHeight("graduates", sec.items.length);
+  const rows = Math.ceil(sec.items.length / RENEWALS_PER_ROW);
+  if (rows === 0) return sectionHeight("renewals", 0);
+  return TITLE_H + RENEWAL_HEAD_GAP + rows * RENEWAL_ROW_H * scale + (rows - 1) * RENEWAL_GAP * scale;
+}
+
+/** 這一頁沒排滿：先放大續約會員卡片，剩下的空間平均分給區塊之間與頁尾 */
+function fillSheet(sheet: FlowSheet) {
+  const avail = FLOW_BOTTOM - FLOW_TOP;
+  const n = sheet.sections.length;
+  const used = (scale: number) => sheet.sections.reduce((h, sec) => h + scaledHeight(sec, scale), 0) + (n - 1) * SECTION_GAP;
+  const renewals = sheet.sections.filter((sec) => sec.kind === "renewals" && sec.items.length > 0);
+  if (renewals.length) {
+    const rows = renewals.reduce((r, sec) => r + Math.ceil(sec.items.length / RENEWALS_PER_ROW), 0);
+    const perRow = Math.max(...renewals.map((sec) => Math.min(RENEWALS_PER_ROW, sec.items.length)));
+    const byWidth = ROW_MAX_W / (perRow * (CARD_W + CARD_GAP) - CARD_GAP);
+    // 只拿六成的空白來放大，其餘留給區塊間距，版面才不會擠
+    const byHeight = 1 + ((avail - used(1)) * 0.6) / (rows * RENEWAL_ROW_H + (rows - 1) * RENEWAL_GAP);
+    const scale = Math.min(MAX_SCALE, byWidth, byHeight);
+    sheet.scale = scale < 1.03 ? 1 : scale; // 放大不到 3% 看不出差別，維持原尺寸比較清楚
+  }
+  const free = avail - used(sheet.scale);
+  // 第一個區塊固定在頂端；剩下的空白分給 n-1 個間距＋頁尾
+  if (n > 1 && free > 0) sheet.gap = SECTION_GAP + free / n;
 }
