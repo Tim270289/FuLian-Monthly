@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
-import { newPage, type Credit, type IssuePage, type ModuleKey, type OnlineIssue } from "@/lib/issue-types";
+import { movePageBefore, newPage, type Credit, type IssuePage, type ModuleKey, type OnlineIssue } from "@/lib/issue-types";
 import { ISSUES_TAG } from "@/lib/issues";
 import { listOnlineIssues, saveOnlineIssues, updateOnlineIssue } from "@/lib/issues-store";
 import { removePhoto, savePhoto } from "@/lib/photo-storage";
@@ -90,6 +90,16 @@ export async function movePage(id: string, pageId: string, offset: -1 | 1): Prom
     const b = a + offset;
     if (a < 0 || b < 0 || b >= i.pages.length) return;
     [i.pages[a], i.pages[b]] = [i.pages[b], i.pages[a]];
+  });
+  refresh();
+  return {};
+}
+
+/** 拖曳排序：把 pageId 移到 beforeId 前面（beforeId 為 null ＝ 移到最後） */
+export async function reorderPage(id: string, pageId: string, beforeId: string | null): Promise<Result> {
+  await requireAdmin();
+  await updateOnlineIssue(id, (i) => {
+    i.pages = movePageBefore(i.pages, pageId, beforeId);
   });
   refresh();
   return {};

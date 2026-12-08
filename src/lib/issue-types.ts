@@ -287,3 +287,13 @@ export function formatPercent(p: number | null): string {
 export function withCommas(text?: string): string {
   return (text ?? "").replace(/(?<![\d/.:,\-])\d{4,}(?![\d/.:,\-])/g, (n) => n.replace(/\B(?=(\d{3})+(?!\d))/g, ","));
 }
+
+/** 把 pageId 移到 beforeId 前面（beforeId 為 null ＝ 最後）；找不到就原樣回傳。後台拖曳排序與預覽共用 */
+export function movePageBefore<T extends { id: string }>(pages: T[], pageId: string, beforeId: string | null): T[] {
+  const moving = pages.find((p) => p.id === pageId);
+  if (!moving || pageId === beforeId) return pages;
+  const rest = pages.filter((p) => p.id !== pageId);
+  const at = beforeId === null ? rest.length : rest.findIndex((p) => p.id === beforeId);
+  if (at < 0) return pages;
+  return [...rest.slice(0, at), moving, ...rest.slice(at)];
+}

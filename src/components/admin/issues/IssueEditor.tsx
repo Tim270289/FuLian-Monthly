@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useDeferredValue, useMemo, useState, useTransition } from "react";
-import { addPage, deleteIssue, deletePage, movePage, savePage, unpublishIssue, updateIssueMeta, type Result } from "@/app/admin/issues/actions";
-import { MODULES, moduleLabel, type IssuePage, type OnlineIssue } from "@/lib/issue-types";
+import { useDeferredValue, useMemo, useOptimistic, useState, useTransition } from "react";
+import { addPage, deleteIssue, deletePage, movePage, reorderPage, savePage, unpublishIssue, updateIssueMeta, type Result } from "@/app/admin/issues/actions";
+import { MODULES, moduleLabel, movePageBefore, type IssuePage, type OnlineIssue } from "@/lib/issue-types";
 import type { Member } from "@/lib/members";
 import { renderIssuePages } from "@/magazine/render";
 import { cardClass, inputClass, primaryButton, secondaryButton } from "../ui";
@@ -23,12 +23,17 @@ export default function IssueEditor({ issue, members, chains, colors }: Props) {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
+  // 拖曳排序：放開後清單馬上換成新順序，伺服器存好後以伺服器為準
+  const [pages, applyMove] = useOptimistic(issue.pages, (list, m: { pageId: string; beforeId: string | null }) => movePageBefore(list, m.pageId, m.beforeId));
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [dropAt, setDropAt] = useState<{ id: string; after: boolean } | null>(null);
+
   const ctx = useMemo(() => ({ members, chains, colors, credits: issue.credits }), [members, chains, colors, issue.credits]);
   // 編輯用：未儲存的修改也套上去
-  const draftPages = useMemo(() => issue.pages.map((p) => drafts[p.id] ?? p), [issue.pages, drafts]);
+  const draftPages = useMemo(() => pages.map((p) => drafts[p.id] ?? p), [pages, drafts]);
   // 預覽用「延後」的版本：打字時輸入框先反應，預覽（整本十幾頁）在空檔再更新，不會卡住打字
   const deferredDrafts = useDeferredValue(drafts);
-  const previewPages = useMemo(() => issue.pages.map((p) => deferredDrafts[p.id] ?? p), [issue.pages, deferredDrafts]);
+  const previewPages = useMemo(() => pages.map((p) => deferredDrafts[p.id] ?? p), [pages, deferredDrafts]);
   const rendered = useMemo(() => renderIssuePages(previewPages, ctx), [previewPages, ctx]);
   const savedRendered = useMemo(() => renderIssuePages(issue.pages, ctx), [issue.pages, ctx]);
   const page = draftPages.find((p) => p.id === selected);
@@ -40,6 +45,23 @@ export default function IssueEditor({ issue, members, chains, colors }: Props) {
       const result = await task().catch((e: Error) => ({ error: e.message }));
       if (result && "error" in result && result.error) setError(result.error);
     });
+
+  /** 放開拖曳：移到目標頁的前面或後面 */
+  const drop = (targetId: string, after: boolean) => {
+    const pageId = dragId;
+    setDragId(null);
+    setDropAt(null);
+    if (!pageId || pageId === targetId) return;
+    const ids = pages.map((p) => p.id);
+    const beforeId = after ? (ids[ids.indexOf(targetId) + 1] ?? null) : targetId;
+    if (beforeId === pageId) return;
+    start(async () => {
+      applyMove({ pageId, beforeId });
+      setError(null);
+      const result = await reorderPage(issue.id, pageId, beforeId).catch((e: Error) => ({ error: e.message }));
+      if (result.error) setError(result.error);
+    });
+  };
 
   const change = (p: IssuePage) => setDrafts((d) => ({ ...d, [p.id]: p }));
   const save = () =>
@@ -79,14 +101,36 @@ export default function IssueEditor({ issue, members, chains, colors }: Props) {
       <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
         {/* 左：頁面清單 */}
         <aside className="space-y-3">
-          <ol className={`space-y-2 ${pending ? "opacity-60" : ""}`}>
+          <p className="text-xs text-stone-500">按住左邊的 ⠿ 拖曳可以調整順序（手機用 ↑↓）。</p>
+          <ol className={`space-y-2 ${pending ? "opacity-80" : ""}`} onDragEnd={() => (setDragId(null), setDropAt(null))}>
             {draftPages.map((p, i) => {
               const thumbs = rendered.filter((r) => r.sourceIds.includes(p.id));
+              const line = dropAt?.id === p.id && dragId !== p.id ? (dropAt.after ? "after:absolute after:inset-x-0 after:-bottom-[5px] after:h-[3px] after:rounded after:bg-[#b8913f]" : "before:absolute before:inset-x-0 before:-top-[5px] before:h-[3px] before:rounded before:bg-[#b8913f]") : "";
               return (
                 <li
                   key={p.id}
-                  className={`flex gap-3 rounded-lg p-2 ring-1 transition ${p.id === selected ? "bg-[#fbf5e8] ring-[#b8913f] dark:bg-[#2a2418]" : "bg-white ring-stone-200 dark:bg-stone-900 dark:ring-stone-800"} ${p.hidden ? "opacity-50" : ""}`}
+                  draggable
+                  onDragStart={(e) => {
+                    setDragId(p.id);
+                    e.dataTransfer.effectAllowed = "move";
+                  }}
+                  onDragOver={(e) => {
+                    if (!dragId) return;
+                    e.preventDefault();
+                    const r = e.currentTarget.getBoundingClientRect();
+                    const after = e.clientY > r.top + r.height / 2;
+                    if (dropAt?.id !== p.id || dropAt.after !== after) setDropAt({ id: p.id, after });
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const r = e.currentTarget.getBoundingClientRect();
+                    drop(p.id, e.clientY > r.top + r.height / 2);
+                  }}
+                  className={`relative flex gap-3 rounded-lg p-2 ring-1 transition ${p.id === selected ? "bg-[#fbf5e8] ring-[#b8913f] dark:bg-[#2a2418]" : "bg-white ring-stone-200 dark:bg-stone-900 dark:ring-stone-800"} ${p.hidden ? "opacity-50" : ""} ${dragId === p.id ? "opacity-40" : ""} ${line}`}
                 >
+                  <span className="-ml-1 flex w-4 shrink-0 cursor-grab select-none items-center justify-center text-lg text-stone-400 active:cursor-grabbing" title="拖曳調整順序" aria-hidden>
+                    ⠿
+                  </span>
                   <button type="button" onClick={() => setSelected(p.id)} className="shrink-0" aria-label={`編輯第 ${i + 1} 項`}>
                     {thumbs[0] ? <ScaledPage width={64}>{thumbs[0].node}</ScaledPage> : <div className="flex h-[85px] w-16 items-center justify-center bg-stone-100 text-[10px] text-stone-400">已隱藏</div>}
                   </button>
