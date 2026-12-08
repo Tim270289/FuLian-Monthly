@@ -7,6 +7,12 @@ import { Img, NAVY, PageFrame, SectionTitle, asset } from "../theme";
 const RED = "#c62828";
 /** 每位畢業導生的區塊高度（三位剛好排滿一頁） */
 const BLOCK_H = 590;
+/** 紅條底部（膠囊形也切齊這裡） */
+const BAR_BOTTOM = 470;
+/** 左上圓頭的圓心與半徑（量自 001 期第 3 頁） */
+const CAP_X = 202;
+const CAP_Y = 245;
+const CAP_R = 130;
 
 function Credit({ label, member }: { label: string; member?: Member }) {
   if (!member) return null;
@@ -26,12 +32,28 @@ function GraduateBlock({ g, members }: { g: Graduate; members: Map<string, Membe
     <div className="relative overflow-hidden" style={{ height: BLOCK_H }}>
       <Img src={asset("graduate-bg.jpg")} className="absolute inset-0 max-w-none" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
       {/* 左：紅底姓名＋去背人像（人像底部對齊紅條底） */}
-      <div className="absolute left-[75px] top-[195px] h-[275px] w-[470px] rounded-l-[140px]" style={{ background: RED }} />
-      <div className="absolute left-[112px] top-[240px] text-white" style={{ lineHeight: 1.15 }}>
+      {/* 照 001 期：左上圓頭、斜 45° 往右下延伸的膠囊形，底部切齊紅條、接進理想合作對象條 */}
+      <div className="absolute left-0 top-0 overflow-hidden" style={{ width: 760, height: BAR_BOTTOM }}>
+        <div
+          className="absolute"
+          style={{
+            left: CAP_X - CAP_R,
+            top: CAP_Y - CAP_R,
+            width: CAP_R * 2 + 700,
+            height: CAP_R * 2,
+            borderRadius: CAP_R,
+            background: RED,
+            transform: "rotate(45deg)",
+            transformOrigin: `${CAP_R}px ${CAP_R}px`,
+          }}
+        />
+      </div>
+      <div className="absolute left-[112px] top-[175px] text-white" style={{ lineHeight: 1.15 }}>
         <div className="text-[44px] font-black tracking-[0.06em]">{m?.name ?? "（請選會員）"}</div>
         <div className="max-w-[150px] text-[28px] tracking-[0.04em]">{m?.profession}</div>
       </div>
-      <div className="absolute left-[260px] top-[150px] w-[300px]">
+      {/* 人像疊在所有紅色（圓頭、膠囊、理想合作對象條）上面 */}
+      <div className="absolute left-[260px] top-[150px] z-10 w-[300px]">
         <MemberPhoto photo={m?.photo} crop={m?.crop} alt={m?.name ?? ""} />
       </div>
       {/* 右上：品牌簡介 */}
@@ -44,7 +66,7 @@ function GraduateBlock({ g, members }: { g: Graduate; members: Map<string, Membe
         <div className="max-h-[300px] overflow-hidden whitespace-pre-line text-[26px] leading-[1.42] tracking-[0.05em]">{g.intro || m?.intro || "（請填品牌簡介）"}</div>
       </div>
       {/* 紅色理想合作對象條 */}
-      <div className="absolute left-[545px] right-[90px] top-[370px] flex h-[100px] items-center rounded-r-[24px] pl-[50px] text-white" style={{ background: RED }}>
+      <div className="absolute left-[480px] right-[90px] flex items-center rounded-r-[24px] pl-[115px] text-white" style={{ top: BAR_BOTTOM - 100, height: 100, background: RED }}>
         <div className="leading-tight">
           <div className="text-[25px] tracking-[0.1em]">理想合作對象</div>
           <div className="whitespace-nowrap text-[38px] font-black tracking-[0.08em]">{g.partners || m?.partners}</div>
