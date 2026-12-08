@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, useTransition } from "react";
+import { useDeferredValue, useMemo, useState, useTransition } from "react";
 import { addPage, deleteIssue, deletePage, movePage, savePage, unpublishIssue, updateIssueMeta, type Result } from "@/app/admin/issues/actions";
 import { MODULES, moduleLabel, type IssuePage, type OnlineIssue } from "@/lib/issue-types";
 import type { Member } from "@/lib/members";
@@ -23,9 +23,12 @@ export default function IssueEditor({ issue, members, chains, colors }: Props) {
   const [error, setError] = useState<string | null>(null);
 
   const ctx = useMemo(() => ({ members, chains, colors, credits: issue.credits }), [members, chains, colors, issue.credits]);
-  // 預覽用：未儲存的修改也套上去
-  const draftPages = issue.pages.map((p) => drafts[p.id] ?? p);
-  const rendered = useMemo(() => renderIssuePages(draftPages, ctx), [draftPages, ctx]);
+  // 編輯用：未儲存的修改也套上去
+  const draftPages = useMemo(() => issue.pages.map((p) => drafts[p.id] ?? p), [issue.pages, drafts]);
+  // 預覽用「延後」的版本：打字時輸入框先反應，預覽（整本十幾頁）在空檔再更新，不會卡住打字
+  const deferredDrafts = useDeferredValue(drafts);
+  const previewPages = useMemo(() => issue.pages.map((p) => deferredDrafts[p.id] ?? p), [issue.pages, deferredDrafts]);
+  const rendered = useMemo(() => renderIssuePages(previewPages, ctx), [previewPages, ctx]);
   const savedRendered = useMemo(() => renderIssuePages(issue.pages, ctx), [issue.pages, ctx]);
   const page = draftPages.find((p) => p.id === selected);
   const dirty = Object.keys(drafts).length > 0;
