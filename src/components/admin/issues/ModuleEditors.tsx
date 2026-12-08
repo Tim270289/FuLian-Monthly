@@ -1,9 +1,10 @@
 "use client";
 
-import type { BackCoverPage, CoverPage, DynamicsPage, EventsPage, Graduate, GraduatesPage, LeadershipPage, RenewalsPage, StoriesPage, TalksPage } from "@/lib/issue-types";
+import type { BackCoverPage, CoverPage, DynamicsPage, EventsPage, Graduate, GraduatesPage, LeadershipPage, RenewalsPage, StoriesPage, TalksPage, TrainingPage } from "@/lib/issue-types";
 import { formatPercent, statPercent } from "@/lib/issue-types";
 import type { Member } from "@/lib/members";
 import { inputClass, secondaryButton } from "../ui";
+import DateRangeField, { DateField } from "./DateRangeField";
 import ImageUpload from "./ImageUpload";
 import MemberSelect from "./MemberSelect";
 
@@ -82,25 +83,31 @@ export function DynamicsEditor({ page, onChange }: P<DynamicsPage>) {
   return (
     <div className="space-y-4">
       <Field name="頁面標題" value={d.title} onChange={(title) => set({ title })} />
-      <fieldset className="space-y-2">
-        <legend className={legend}>教育培訓</legend>
-        <Field name="小標" value={d.trainingLabel} onChange={(trainingLabel) => set({ trainingLabel })} />
-        <div className="grid grid-cols-[100px_1fr] gap-2">
-          <Field name="大字" value={d.headlineBig} onChange={(headlineBig) => set({ headlineBig })} />
-          <Field name="後面的字" value={d.headlineRest} onChange={(headlineRest) => set({ headlineRest })} />
-        </div>
-        {d.cards.map((c, i) => (
-          <div key={i} className={box}>
-            <Field name={`卡片 ${i + 1} 標題`} value={c.title} onChange={(title) => set({ cards: d.cards.map((x, j) => (j === i ? { ...x, title } : x)) })} />
-            <Field name="重點（一行一點）" rows={3} value={c.bullets.join("\n")} onChange={(v) => set({ cards: d.cards.map((x, j) => (j === i ? { ...x, bullets: v.split("\n") } : x)) })} />
+      <label className="flex items-center gap-2 text-sm text-stone-700 dark:text-stone-300">
+        <input type="checkbox" checked={!!d.hideTraining} onChange={(e) => set({ hideTraining: e.target.checked || undefined })} />
+        不顯示教育培訓（已用「教育培訓回顧」整頁，避免重複；累計成績會移到頁面中間）
+      </label>
+      {!d.hideTraining && (
+        <fieldset className="space-y-2">
+          <legend className={legend}>教育培訓</legend>
+          <Field name="小標" value={d.trainingLabel} onChange={(trainingLabel) => set({ trainingLabel })} />
+          <div className="grid grid-cols-[100px_1fr] gap-2">
+            <Field name="大字" value={d.headlineBig} onChange={(headlineBig) => set({ headlineBig })} />
+            <Field name="後面的字" value={d.headlineRest} onChange={(headlineRest) => set({ headlineRest })} />
           </div>
-        ))}
-      </fieldset>
+          {d.cards.map((c, i) => (
+            <div key={i} className={box}>
+              <Field name={`卡片 ${i + 1} 標題`} value={c.title} onChange={(title) => set({ cards: d.cards.map((x, j) => (j === i ? { ...x, title } : x)) })} />
+              <Field name="重點（一行一點）" rows={3} value={c.bullets.join("\n")} onChange={(v) => set({ cards: d.cards.map((x, j) => (j === i ? { ...x, bullets: v.split("\n") } : x)) })} />
+            </div>
+          ))}
+        </fieldset>
+      )}
       <fieldset className="space-y-2">
         <legend className={legend}>累計成績</legend>
         <Field name="小標" value={d.statsLabel} onChange={(statsLabel) => set({ statsLabel })} />
-        <Field name="統計期間" value={d.period} onChange={(period) => set({ period })} placeholder="2026/05/01 至 2026/10/31" />
-        <p className="text-xs text-neutral-500">項目／實際數字／標準目標：填了目標會自動算達成率，月刊上顯示數據條</p>
+        <DateRangeField label="統計期間" value={d.period} onChange={(period) => set({ period })} />
+        <p className="text-xs text-neutral-500">項目／實際數字／標準目標：填了目標會自動算達成率，月刊上顯示數據條。數字直接打就好，月刊會自動加千分位逗號</p>
         {d.stats.map((s, i) => (
           <div key={i} className="grid grid-cols-[1.2fr_1fr_1fr_3.5rem] items-center gap-2">
             <input value={s.label} onChange={(e) => set({ stats: d.stats.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)) })} className={inputClass} />
@@ -196,10 +203,10 @@ export function RenewalsEditor({ page, onChange, members, chains }: P<RenewalsPa
           <div key={i} className={box}>
             <MemberSelect members={members} chains={chains} value={r.memberId} onChange={(memberId) => up({ memberId })} />
             <div className="grid grid-cols-2 gap-2">
-              <input value={r.referrals} placeholder="引薦單張數" onChange={(e) => up({ referrals: e.target.value })} className={inputClass} />
-              <input value={r.guests} placeholder="帶來賓人數" onChange={(e) => up({ guests: e.target.value })} className={inputClass} />
-              <input value={r.sworn} placeholder="宣誓日 2021/12/21" onChange={(e) => up({ sworn: e.target.value })} className={inputClass} />
-              <input value={r.years} placeholder="五年會員" onChange={(e) => up({ years: e.target.value })} className={inputClass} />
+              <Field name="引薦單（張）" value={r.referrals} onChange={(referrals) => up({ referrals })} placeholder="117" />
+              <Field name="帶來賓（位）" value={r.guests} onChange={(guests) => up({ guests })} placeholder="13" />
+              <DateField label="宣誓日" value={r.sworn} onChange={(sworn) => up({ sworn })} />
+              <Field name="年資" value={r.years} onChange={(years) => up({ years })} placeholder="五年會員" />
             </div>
             <ListTools list={d.renewals} i={i} set={(renewals) => set({ renewals })} />
           </div>
@@ -294,6 +301,39 @@ export function TalksEditor({ page, onChange, members, chains, issueId }: P<Talk
           ＋ 新增一場
         </button>
       )}
+    </div>
+  );
+}
+
+export function TrainingEditor({ page, onChange }: P<TrainingPage>) {
+  const d = page.data;
+  const set = (data: Partial<TrainingPage["data"]>) => onChange({ ...page, data: { ...d, ...data } });
+  return (
+    <div className="space-y-4">
+      <Field name="頁面標題" value={d.title} onChange={(title) => set({ title })} placeholder="教育培訓｜十一月回顧" />
+      <Field name="小標" value={d.label} onChange={(label) => set({ label })} placeholder="四週主題＿大回顧！" />
+      <p className="text-xs text-stone-500">每週一塊，最多 5 週；主題太長會自動縮小字。案例裡的數字會自動加千分位逗號。</p>
+      {d.weeks.map((w, i) => {
+        const up = (patch: Partial<typeof w>) => set({ weeks: d.weeks.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
+        return (
+          <div key={i} className={box}>
+            <p className="text-sm font-semibold text-stone-700 dark:text-stone-300">WEEK {String(i + 1).padStart(2, "0")}</p>
+            <div className="grid grid-cols-[120px_1fr] gap-2">
+              <Field name="日期（選填）" value={w.date} onChange={(date) => up({ date })} placeholder="11/04" />
+              <Field name="本週主題" value={w.theme} onChange={(theme) => up({ theme })} placeholder="成為一擊必中的商務交流狙擊手" />
+            </div>
+            <Field name="重點（一行一點，建議 3 點、每點 8 字內）" rows={3} value={w.points.join("\n")} onChange={(v) => up({ points: v.split("\n") })} />
+            <Field name="成功案例（選填）" value={w.case} onChange={(c) => up({ case: c })} placeholder="陳奎翔 引薦 劉育瑋｜成交 NT$17114152" />
+            <ListTools list={d.weeks} i={i} set={(weeks) => set({ weeks })} />
+          </div>
+        );
+      })}
+      {d.weeks.length < 5 && (
+        <button type="button" className={small} onClick={() => set({ weeks: [...d.weeks, { date: "", theme: "", points: ["", "", ""], case: "" }] })}>
+          ＋ 新增一週
+        </button>
+      )}
+      <Field name="頁尾金句（選填）" value={d.footer} onChange={(footer) => set({ footer })} placeholder="不狩獵訂單，只深耕合作" />
     </div>
   );
 }

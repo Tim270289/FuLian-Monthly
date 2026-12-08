@@ -23,8 +23,8 @@ export const RENEWALS_PER_ROW = 4;
 export type FlowSection =
   | { kind: "graduates"; sourceId: string; title: string; items: Graduate[] }
   | { kind: "renewals"; sourceId: string; title: string; items: Renewal[] };
-/** scale：續約會員卡片放大倍率；gap：區塊之間的距離（人少時加大，把整頁排滿） */
-export type FlowSheet = { sections: FlowSection[]; scale: number; gap: number };
+/** scale：續約會員卡片放大倍率；top：第一個區塊的位置；gap：區塊之間的距離（人少時加大，空白平均分配） */
+export type FlowSheet = { sections: FlowSection[]; scale: number; top: number; gap: number };
 
 /** 人少時續約會員最多放大到幾倍 */
 const MAX_SCALE = 1.6;
@@ -52,7 +52,7 @@ export function layoutFlow(pages: (GraduatesPage | RenewalsPage)[]): FlowSheet[]
   let cur: FlowSheet | null = null;
   let used = 0;
   const open = () => {
-    cur = { sections: [], scale: 1, gap: SECTION_GAP };
+    cur = { sections: [], scale: 1, top: FLOW_TOP, gap: SECTION_GAP };
     sheets.push(cur);
     used = 0;
   };
@@ -120,6 +120,11 @@ function fillSheet(sheet: FlowSheet) {
     sheet.scale = scale < 1.03 ? 1 : scale; // 放大不到 3% 看不出差別，維持原尺寸比較清楚
   }
   const free = avail - used(sheet.scale);
-  // 第一個區塊固定在頂端；剩下的空白分給 n-1 個間距＋頁尾
-  if (n > 1 && free > 0) sheet.gap = SECTION_GAP + free / n;
+  // 合併頁：剩下的空白平均分成 n+1 份（頁首、每個區塊之間、頁尾），區塊一起往下移，不會全擠在上面
+  // 只有一個區塊的頁面維持標題在頂端，跟其他頁一致
+  if (n > 1 && free > 0) {
+    const share = free / (n + 1);
+    sheet.top = FLOW_TOP + share;
+    sheet.gap = SECTION_GAP + share;
+  }
 }

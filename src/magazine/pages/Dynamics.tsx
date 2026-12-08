@@ -1,5 +1,5 @@
-// 模組：富聯動能（教育培訓大回顧＋累計成績），版面照 001 期第 5 頁
-import { formatPercent, statPercent, type DynamicsData } from "@/lib/issue-types";
+// 模組：富聯動能（教育培訓大回顧＋累計成績），版面照 001 期第 5 頁；hideTraining 時只放累計成績
+import { formatPercent, statPercent, withCommas, type DynamicsData } from "@/lib/issue-types";
 import { Icon, NAVY, PageFrame, PageHeader, Pill, SERIF } from "../theme";
 
 const STAT_ICONS = ["group", "people", "check", "chart"] as const;
@@ -8,46 +8,51 @@ export default function DynamicsPage({ data, pageNumber }: { data: DynamicsData;
   return (
     <PageFrame pageNumber={pageNumber}>
       <PageHeader title={data.title} />
-      <div className="absolute inset-x-0 top-[300px]">
-        <Pill text={data.trainingLabel} />
-        {/* 標題：靶心＋大字 */}
-        <div className="relative mx-auto mt-[24px] flex h-[240px] items-end justify-center" style={{ fontFamily: SERIF, color: NAVY }}>
-          <svg width="280" height="280" viewBox="0 0 300 300" className="absolute" style={{ left: 290, top: 0 }}>
-            <circle cx="150" cy="150" r="118" fill="#f4cfcf" stroke="#c62828" strokeWidth="2" />
-            <circle cx="150" cy="150" r="66" fill="none" stroke="#c62828" strokeWidth="2" />
-            <circle cx="150" cy="150" r="20" fill="#c62828" />
-            <path d="M150 0v300M0 150h300" stroke="#c62828" strokeWidth="4" strokeDasharray="14 10" />
-          </svg>
-          <span className="relative" style={{ fontSize: 150, fontWeight: 900, letterSpacing: "0.1em", lineHeight: 1 }}>
-            {data.headlineBig}
-          </span>
-          <span className="relative mb-[14px] ml-[10px]" style={{ fontSize: 66, fontWeight: 400, letterSpacing: "0.04em", fontFamily: '"Noto Sans TC", sans-serif' }}>
-            {data.headlineRest}
-          </span>
-        </div>
-        {/* 三張斜角卡片 */}
-        <div className="mt-[40px] flex justify-center gap-[36px]">
-          {data.cards.slice(0, 3).map((c, i) => (
-            <div key={i} style={{ width: 440 }}>
-              <div className="flex h-[235px] flex-col justify-center px-[56px] text-white" style={{ background: NAVY, transform: "skewX(-14deg)", fontFamily: SERIF }}>
-                <div style={{ transform: "skewX(14deg)" }}>
-                  <div style={{ fontSize: 62, fontWeight: 700, lineHeight: 1.1 }}>{String(i + 1).padStart(2, "0")}</div>
-                  <div className="whitespace-nowrap" style={{ fontSize: c.title.length > 5 ? 54 : 64, fontWeight: 700, lineHeight: 1.25 }}>
-                    {c.title}
-                  </div>
-                </div>
-              </div>
-              <ul className="mt-[24px] space-y-[4px] pl-[10px]" style={{ fontFamily: SERIF, fontSize: 31, fontWeight: 700, letterSpacing: "0.22em", color: "#c62828" }}>
-                {c.bullets.filter(Boolean).map((b, j) => (
-                  <li key={j} className="whitespace-nowrap">
-                    ▲ {b}
-                  </li>
-                ))}
-              </ul>
+      {/* 不顯示教育培訓（改用「教育培訓回顧」整頁）時，累計成績放在頁面正中間 */}
+      <div className={data.hideTraining ? "absolute inset-x-0 bottom-[140px] top-[250px] flex flex-col justify-center" : "absolute inset-x-0 top-[300px]"}>
+        {!data.hideTraining && (
+          <>
+            <Pill text={data.trainingLabel} />
+            {/* 標題：靶心＋大字 */}
+            <div className="relative mx-auto mt-[24px] flex h-[240px] items-end justify-center" style={{ fontFamily: SERIF, color: NAVY }}>
+              <svg width="280" height="280" viewBox="0 0 300 300" className="absolute" style={{ left: 290, top: 0 }}>
+                <circle cx="150" cy="150" r="118" fill="#f4cfcf" stroke="#c62828" strokeWidth="2" />
+                <circle cx="150" cy="150" r="66" fill="none" stroke="#c62828" strokeWidth="2" />
+                <circle cx="150" cy="150" r="20" fill="#c62828" />
+                <path d="M150 0v300M0 150h300" stroke="#c62828" strokeWidth="4" strokeDasharray="14 10" />
+              </svg>
+              <span className="relative" style={{ fontSize: 150, fontWeight: 900, letterSpacing: "0.1em", lineHeight: 1 }}>
+                {data.headlineBig}
+              </span>
+              <span className="relative mb-[14px] ml-[10px]" style={{ fontSize: 66, fontWeight: 400, letterSpacing: "0.04em", fontFamily: '"Noto Sans TC", sans-serif' }}>
+                {data.headlineRest}
+              </span>
             </div>
-          ))}
-        </div>
-        <div className="mt-[36px]">
+            {/* 三張斜角卡片 */}
+            <div className="mt-[40px] flex justify-center gap-[36px]">
+              {data.cards.slice(0, 3).map((c, i) => (
+                <div key={i} style={{ width: 440 }}>
+                  <div className="flex h-[235px] flex-col justify-center px-[56px] text-white" style={{ background: NAVY, transform: "skewX(-14deg)", fontFamily: SERIF }}>
+                    <div style={{ transform: "skewX(14deg)" }}>
+                      <div style={{ fontSize: 62, fontWeight: 700, lineHeight: 1.1 }}>{String(i + 1).padStart(2, "0")}</div>
+                      <div className="whitespace-nowrap" style={{ fontSize: c.title.length > 5 ? 54 : 64, fontWeight: 700, lineHeight: 1.25 }}>
+                        {c.title}
+                      </div>
+                    </div>
+                  </div>
+                  <ul className="mt-[24px] space-y-[4px] pl-[10px]" style={{ fontFamily: SERIF, fontSize: 31, fontWeight: 700, letterSpacing: "0.22em", color: "#c62828" }}>
+                    {c.bullets.filter(Boolean).map((b, j) => (
+                      <li key={j} className="whitespace-nowrap">
+                        ▲ {b}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+        <div className={data.hideTraining ? "" : "mt-[36px]"}>
           <Pill text={data.statsLabel} />
         </div>
         {/* 累計成績框 */}
@@ -72,7 +77,7 @@ export default function DynamicsPage({ data, pageNumber }: { data: DynamicsData;
             </div>
             <div className="py-[16px] text-center text-white" style={{ background: "linear-gradient(90deg,#c62828,#3a2440 55%,#1d2a4b)", fontFamily: SERIF }}>
               <div style={{ fontSize: 40, fontWeight: 700, letterSpacing: "0.3em" }}>{data.totalLabel}</div>
-              <div style={{ fontSize: 74, fontWeight: 700, letterSpacing: "0.14em", lineHeight: 1.2 }}>{data.totalValue}</div>
+              <div style={{ fontSize: 74, fontWeight: 700, letterSpacing: "0.14em", lineHeight: 1.2 }}>{withCommas(data.totalValue)}</div>
             </div>
           </div>
         </div>
@@ -87,7 +92,7 @@ function StatValue({ value, target }: { value: string; target?: string }) {
   if (pct === null) {
     return (
       <span className="flex-1 whitespace-nowrap text-center" style={{ fontSize: 60, fontWeight: 900, letterSpacing: "0.04em", lineHeight: 1.35 }}>
-        {value}
+        {withCommas(value)}
       </span>
     );
   }
@@ -96,9 +101,9 @@ function StatValue({ value, target }: { value: string; target?: string }) {
     <div className="flex-1 py-[6px]">
       <div className="flex items-baseline justify-between whitespace-nowrap">
         <span>
-          <span style={{ fontSize: 52, fontWeight: 900, letterSpacing: "0.02em", lineHeight: 1.15 }}>{value}</span>
+          <span style={{ fontSize: 52, fontWeight: 900, letterSpacing: "0.02em", lineHeight: 1.15 }}>{withCommas(value)}</span>
           <span className="ml-[10px] text-[#777]" style={{ fontSize: 26, fontWeight: 700, letterSpacing: "0.04em" }}>
-            ／目標 {target}
+            ／目標 {withCommas(target)}
           </span>
         </span>
         <span style={{ fontSize: 44, fontWeight: 900, color: reached ? "#b8862f" : "#c62828", lineHeight: 1.15 }}>{formatPercent(pct)}</span>

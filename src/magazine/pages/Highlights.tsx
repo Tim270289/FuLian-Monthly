@@ -1,6 +1,6 @@
 // 模組：富聯高光時刻（金質獎章＋本月優秀會員獎狀），位置照 001 期原稿實測
 import MemberPhoto from "@/components/MemberPhoto";
-import type { HighlightsData } from "@/lib/issue-types";
+import { withCommas, type HighlightsData } from "@/lib/issue-types";
 import type { Member } from "@/lib/members";
 import { Img, NAVY, PageFrame, PageHeader, Ribbon, SERIF, SectionTitle, asset } from "../theme";
 
@@ -55,7 +55,7 @@ function AwardCard({ member, award, rank, value, period }: { member?: Member; aw
           {award}
           <span className="ml-[16px]">{rank}</span>
         </div>
-        {value && <div className="text-[24px] font-bold leading-[1.2] tracking-[0.04em]">{value}</div>}
+        {value && <div className="text-[24px] font-bold leading-[1.2] tracking-[0.04em]">{withCommas(value)}</div>}
       </div>
       <div className="relative" style={{ width: CARD_W, height: 40 }}>
         <Img src={asset("award-bottom.jpg")} style={{ width: CARD_W, height: 40 }} />

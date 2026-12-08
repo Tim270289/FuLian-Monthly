@@ -2,7 +2,6 @@
 
 import type { GraduatesPage, IssuePage, RenewalsPage } from "@/lib/issue-types";
 import {
-  FLOW_TOP,
   GRADUATE_GAP,
   GRADUATE_H,
   GRADUATE_HEAD_GAP,
@@ -28,7 +27,7 @@ const GOLD = "#c9a06a";
 function MiniSheet({ sheet, width }: { sheet: FlowSheet; width: number }) {
   const f = width / PAGE_W;
   const shapes: React.ReactNode[] = [];
-  let y = FLOW_TOP;
+  let y = sheet.top;
   sheet.sections.forEach((sec, si) => {
     if (si > 0) y += sheet.gap;
     shapes.push(<rect key={`t${si}`} x={500} y={y + 30} width={600} height={40} rx={20} fill={GOLD} />);
@@ -116,7 +115,7 @@ export default function FlowGuide({ pages, selectedId }: { pages: IssuePage[]; s
       <details>
         <summary className="cursor-pointer text-xs text-stone-600 dark:text-stone-400">人數與版面對照（點開看）</summary>
         <p className="mt-2 text-xs text-stone-500">
-          畢業導生與續約會員上下相鄰時會接著排：放得下就同一頁，放不下自動接下一頁；人少時續約卡片自動放大（最多 1.6 倍），剩下的空白平均分到區塊之間。
+          畢業導生與續約會員上下相鄰時會接著排：放得下就同一頁，放不下自動接下一頁；人少時續約卡片自動放大（最多 1.6 倍），剩下的空白平均分到頁首、區塊之間與頁尾。
           <span className="ml-1 inline-flex items-center gap-1">
             <i className="inline-block h-2 w-3 rounded-sm" style={{ background: RED }} />畢業導生
             <i className="ml-1 inline-block h-2.5 w-2 rounded-sm" style={{ background: NAVY }} />續約會員

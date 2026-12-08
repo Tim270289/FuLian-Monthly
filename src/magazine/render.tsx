@@ -10,6 +10,7 @@ import HighlightsPage from "./pages/Highlights";
 import LeadershipPage from "./pages/Leadership";
 import StoriesPage from "./pages/Stories";
 import TalksPage from "./pages/Talks";
+import TrainingPage from "./pages/Training";
 import ImagePageView from "./pages/ImagePageView";
 import RosterPage from "./pages/Roster";
 import { layoutFlow } from "./flow-layout";
@@ -81,6 +82,9 @@ export function renderIssuePages(pages: IssuePage[], ctx: RenderContext): Render
         break;
       case "dynamics":
         one(<DynamicsPage data={page.data} pageNumber={number()} />);
+        break;
+      case "training":
+        one(<TrainingPage data={page.data} pageNumber={number()} />);
         break;
       case "talks":
         one(<TalksPage data={page.data} members={byId} pageNumber={number()} />);

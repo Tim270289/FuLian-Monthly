@@ -39,6 +39,8 @@ export type CoverPage = { id: string; module: "cover"; hidden?: boolean; data: C
 
 export type DynamicsData = {
   title: string;
+  /** 不顯示教育培訓區塊（內容改放「教育培訓回顧」整頁，避免重複） */
+  hideTraining?: boolean;
   trainingLabel: string;
   headlineBig: string;
   headlineRest: string;
@@ -99,16 +101,22 @@ export type BackCoverData = {
 /** 封底：QR Code、宣傳圖；底部的總編輯、校稿讀這一期的製作團隊 */
 export type BackCoverPage = { id: string; module: "backcover"; hidden?: boolean; data: BackCoverData };
 
-export type IssuePage = BackCoverPage | CoverPage | ImagePage | HighlightsPage | GraduatesPage | RenewalsPage | StoriesPage | DynamicsPage | TalksPage | EventsPage | LeadershipPage | RosterPage;
+export type TrainingWeek = { date: string; theme: string; points: string[]; case: string };
+export type TrainingData = { title: string; label: string; weeks: TrainingWeek[]; footer: string };
+/** 教育培訓回顧（整頁）：每週一塊，主題、三個重點、成功案例 */
+export type TrainingPage = { id: string; module: "training"; hidden?: boolean; data: TrainingData };
+
+export type IssuePage = BackCoverPage | CoverPage | ImagePage | HighlightsPage | GraduatesPage | RenewalsPage | StoriesPage | DynamicsPage | TrainingPage | TalksPage | EventsPage | LeadershipPage | RosterPage;
 export type ModuleKey = IssuePage["module"];
 
 export const MODULES: { key: ModuleKey; label: string; desc: string }[] = [
   { key: "cover", label: "封面", desc: "可改期別、發布日期與下方文字，也能換底圖" },
   { key: "highlights", label: "富聯高光時刻", desc: "金質獎章與本月優秀會員獎狀，從會員名單挑人" },
-  { key: "graduates", label: "畢業導生", desc: "畢業導生介紹，多位會往下排，一頁最多 3 位" },
-  { key: "renewals", label: "續約會員", desc: "本月續約會員，一頁最多 12 位" },
+  { key: "graduates", label: "畢業導生", desc: "畢業導生介紹；跟相鄰的續約會員放得下就合併同一頁" },
+  { key: "renewals", label: "續約會員", desc: "本月續約會員，一排 4 位；跟相鄰的畢業導生放得下就合併同一頁" },
   { key: "stories", label: "商務故事", desc: "引薦人、引薦截圖、受引薦人與成功案例說明" },
   { key: "dynamics", label: "富聯動能", desc: "教育培訓大回顧與累計成績數字" },
+  { key: "training", label: "教育培訓回顧", desc: "整頁回顧每週教育培訓：主題、三個重點、成功案例" },
   { key: "talks", label: "近期主題專講", desc: "講者、日期，有海報放海報，沒有就顯示 Coming Up" },
   { key: "events", label: "活動情報", desc: "活動橫幅與活動花絮（照片、人、時間、地點）" },
   { key: "leadership", label: "領導團隊", desc: "主席、副主席、各協調員，一頁 4 位" },
@@ -235,6 +243,17 @@ export function newPage(module: ModuleKey, id: string, issueId = ""): IssuePage 
           totalValue: "",
         },
       };
+    case "training":
+      return {
+        id,
+        module,
+        data: {
+          title: "教育培訓｜每週回顧",
+          label: "教育培訓＿大回顧！",
+          weeks: [1, 2, 3, 4].map(() => ({ date: "", theme: "", points: ["", "", ""], case: "" })),
+          footer: "",
+        },
+      };
     case "talks":
       return { id, module, data: { title: "近期主題專講", talks: [] } };
     case "events":
@@ -261,4 +280,10 @@ export function statPercent(value?: string, target?: string): number | null {
 export function formatPercent(p: number | null): string {
   if (p === null) return "";
   return `${p >= 10 ? Math.round(p) : Math.round(p * 10) / 10}%`;
+}
+
+/** 文字裡 4 位數以上的數字加千分位逗號：54400048 → 54,400,048、$51718103元 → $51,718,103元
+ *  日期、時間、小數（2026/05/01、10:30、3.1416）與已經有逗號的數字不動 */
+export function withCommas(text?: string): string {
+  return (text ?? "").replace(/(?<![\d/.:,\-])\d{4,}(?![\d/.:,\-])/g, (n) => n.replace(/\B(?=(\d{3})+(?!\d))/g, ","));
 }

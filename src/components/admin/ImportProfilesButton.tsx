@@ -12,10 +12,12 @@ export default function ImportProfilesButton() {
   async function run() {
     setBusy(true);
     setMsg(null);
-    const r = await importProfiles001().catch((e: Error) => ({ error: e.message, filled: 0, names: [] as string[] }));
+    const r = await importProfiles001().catch((e: Error) => ({ error: e.message, filled: 0, names: [] as string[], missing: [] as string[] }));
     setBusy(false);
     if (r.error) return setMsg(r.error);
-    setMsg(r.filled ? `已帶入 ${r.filled} 位：${r.names?.join("、")}` : "沒有需要補的（都已經填過了）");
+    const done = r.filled ? `已帶入 ${r.filled} 位：${r.names?.join("、")}` : "沒有需要補的（都已經填過了）";
+    const miss = "missing" in r && r.missing?.length ? `\n找不到同名會員（請檢查姓名或手動填）：${r.missing.join("、")}` : "";
+    setMsg(done + miss);
   }
 
   return (
@@ -25,7 +27,7 @@ export default function ImportProfilesButton() {
       <button type="button" onClick={run} disabled={busy} className={secondaryButton}>
         {busy ? "帶入中…" : "從 001 期帶入"}
       </button>
-      {msg && <p className="mt-2 text-xs text-stone-600 dark:text-stone-300">{msg}</p>}
+      {msg && <p className="mt-2 whitespace-pre-line text-xs text-stone-600 dark:text-stone-300">{msg}</p>}
     </div>
   );
 }

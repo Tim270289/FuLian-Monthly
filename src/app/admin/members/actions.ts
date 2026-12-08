@@ -154,12 +154,17 @@ export async function deleteChain(name: string): Promise<Result> {
 }
 
 /** 從 001 期月刊帶入公司與職稱、介紹、理想合作對象：只補空白的欄位，已經填過的不會被蓋掉 */
-export async function importProfiles001(): Promise<Result & { filled?: number; names?: string[] }> {
+export async function importProfiles001(): Promise<Result & { filled?: number; names?: string[]; missing?: string[] }> {
   await requireAdmin();
   const members = await listMembers();
   const names: string[] = [];
+  // 姓名比對：去掉空白後相同就算同一人
+  const key = (s: string) => s.replace(/\s+/g, "");
+  const profiles = new Map(Object.entries(PROFILES_001).map(([n, p]) => [key(n), p]));
+  const found = new Set<string>();
   for (const m of members) {
-    const p = PROFILES_001[m.name];
+    const p = profiles.get(key(m.name));
+    if (p) found.add(key(m.name));
     if (!p) continue;
     let changed = false;
     if (!m.company && p.company) {
@@ -181,5 +186,7 @@ export async function importProfiles001(): Promise<Result & { filled?: number; n
   }
   if (names.length) await saveMembers(members);
   refresh();
-  return { filled: names.length, names };
+  // 001 期有資料、但會員總名單裡找不到同名的人（可能姓名打法不同），列出來讓人手動補
+  const missing = Object.keys(PROFILES_001).filter((n) => !found.has(key(n)));
+  return { filled: names.length, names, missing };
 }

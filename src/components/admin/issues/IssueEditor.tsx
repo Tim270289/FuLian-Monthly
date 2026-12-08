@@ -7,7 +7,7 @@ import { MODULES, moduleLabel, type IssuePage, type OnlineIssue } from "@/lib/is
 import type { Member } from "@/lib/members";
 import { renderIssuePages } from "@/magazine/render";
 import { cardClass, inputClass, primaryButton, secondaryButton } from "../ui";
-import { BackCoverEditor, CoverEditor, DynamicsEditor, EventsEditor, GraduatesEditor, LeadershipEditor, RenewalsEditor, StoriesEditor, TalksEditor } from "./ModuleEditors";
+import { BackCoverEditor, CoverEditor, DynamicsEditor, EventsEditor, GraduatesEditor, LeadershipEditor, RenewalsEditor, StoriesEditor, TalksEditor, TrainingEditor } from "./ModuleEditors";
 import { HighlightsEditor, ImageEditor, RosterEditor } from "./PageEditors";
 import Publisher from "./Publisher";
 import FlowGuide from "./FlowGuide";
@@ -135,6 +135,7 @@ export default function IssueEditor({ issue, members, chains, colors }: Props) {
               <div className="flex items-center justify-between">
                 <h2 className="text-lg font-semibold text-stone-900 dark:text-stone-100">{moduleLabel(page.module)}</h2>
                 <div className="flex gap-2">
+                  <CopyPaste page={page} onPaste={change} />
                   {drafts[page.id] && (
                     <button type="button" className={secondaryButton} onClick={() =>
                         setDrafts((d) => {
@@ -162,6 +163,7 @@ export default function IssueEditor({ issue, members, chains, colors }: Props) {
               {page.module === "leadership" && <LeadershipEditor page={page} onChange={change} {...editorProps} />}
               {page.module === "stories" && <StoriesEditor page={page} onChange={change} {...editorProps} />}
               {page.module === "dynamics" && <DynamicsEditor page={page} onChange={change} {...editorProps} />}
+              {page.module === "training" && <TrainingEditor page={page} onChange={change} {...editorProps} />}
               {page.module === "talks" && <TalksEditor page={page} onChange={change} {...editorProps} />}
               {page.module === "events" && <EventsEditor page={page} onChange={change} {...editorProps} />}
             </div>
@@ -244,5 +246,55 @@ function MetaEditor({ issue }: { issue: OnlineIssue }) {
         {state && <span className="ml-2 text-xs text-stone-500">{state}</span>}
       </div>
     </details>
+  );
+}
+
+/** 複製／貼上這一頁的內容（JSON）：把測試版做好的頁面搬到正式版，貼上後按儲存才會存 */
+function CopyPaste({ page, onPaste }: { page: IssuePage; onPaste: (p: IssuePage) => void }) {
+  const [msg, setMsg] = useState<string | null>(null);
+  const flash = (m: string) => {
+    setMsg(m);
+    setTimeout(() => setMsg(null), 2500);
+  };
+  async function copy() {
+    // 不帶 id、隱藏狀態，只帶模組種類與內容（圖片頁是 image，其他是 data）
+    const text = JSON.stringify({ fulianPage: 1, ...page, id: undefined, hidden: undefined });
+    try {
+      await navigator.clipboard.writeText(text);
+      flash("已複製");
+    } catch {
+      prompt("請手動複製下面的內容：", text);
+    }
+  }
+  async function paste() {
+    let text = "";
+    try {
+      text = await navigator.clipboard.readText();
+    } catch {
+      /* 瀏覽器不給讀剪貼簿時改用輸入框 */
+    }
+    if (!text.includes("fulianPage")) text = prompt("貼上從另一個網站「複製這頁內容」的文字：") ?? "";
+    if (!text) return;
+    try {
+      const { fulianPage, ...parsed } = JSON.parse(text) as { fulianPage?: number; module?: string; data?: unknown };
+      if (!fulianPage || typeof parsed.module !== "string") throw new Error();
+      if (parsed.module !== page.module) return alert(`複製的是「${moduleLabel(parsed.module as IssuePage["module"])}」，跟這一頁「${moduleLabel(page.module)}」不同，請到同一種頁面貼上`);
+      if (!confirm("用貼上的內容取代這一頁？（按儲存後才會存起來）")) return;
+      onPaste({ ...parsed, id: page.id, hidden: page.hidden } as IssuePage);
+      flash("已貼上，記得按儲存");
+    } catch {
+      alert("看不懂貼上的內容，請重新在另一邊按「複製這頁內容」");
+    }
+  }
+  return (
+    <>
+      {msg && <span className="self-center text-xs text-emerald-600">{msg}</span>}
+      <button type="button" className={small} onClick={copy} title="複製這一頁的內容，可以貼到另一個網站（例如測試版 → 正式版）">
+        複製這頁內容
+      </button>
+      <button type="button" className={small} onClick={paste} title="貼上從另一個網站複製的這種頁面內容">
+        貼上內容
+      </button>
+    </>
   );
 }

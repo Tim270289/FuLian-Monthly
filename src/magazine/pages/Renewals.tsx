@@ -1,6 +1,6 @@
 // 模組：續約會員（一排 4 位，跟畢業導生共用頁面），版面照 001 期第 3 頁下半
 import MemberPhoto from "@/components/MemberPhoto";
-import type { Renewal } from "@/lib/issue-types";
+import { withCommas, type Renewal } from "@/lib/issue-types";
 import type { Member } from "@/lib/members";
 import { EMPTY_H, RENEWAL_GAP, RENEWAL_HEAD_GAP, RENEWAL_ROW_H } from "../flow-layout";
 import { NAVY, SectionTitle } from "../theme";
@@ -27,8 +27,8 @@ function RenewalCard({ item, member }: { item: Renewal; member?: Member }) {
         </span>
       </div>
       <div className="mt-[8px] self-stretch pl-[34px] text-[28px] leading-[1.25] tracking-[0.18em] text-[#333]">
-        {item.referrals && <div>｜引薦單 {item.referrals} 張</div>}
-        {item.guests && <div>｜帶來賓 {item.guests} 位</div>}
+        {item.referrals && <div>｜引薦單 {withCommas(item.referrals)} 張</div>}
+        {item.guests && <div>｜帶來賓 {withCommas(item.guests)} 位</div>}
       </div>
       {/* 深藍斜角底＋去背人像 */}
       <div className="relative mt-[4px] h-[232px] w-[300px]">
