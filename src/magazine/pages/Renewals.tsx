@@ -4,13 +4,26 @@ import type { Renewal } from "@/lib/issue-types";
 import type { Member } from "@/lib/members";
 import { NAVY, PageFrame, SectionTitle } from "../theme";
 
+/** 估算文字寬度（全形字 1、英數半形 0.55），單位是字級的倍數 */
+const textWidth = (t: string) => [...t].reduce((w, c) => w + (c.charCodeAt(0) < 0x2e80 ? 0.55 : 1), 0);
+
+/** 姓名＋專業別一行的寬度（卡片 350，兩側各借 8） */
+const ROW_WIDTH = 366;
+
 function RenewalCard({ item, member }: { item: Renewal; member?: Member }) {
+  const name = member?.name ?? "（請選會員）";
+  const profession = member?.profession ?? "";
+  const nameWidth = textWidth(name) * 42 * 1.08;
+  const room = ROW_WIDTH - nameWidth - 12;
+  const profSize = profession ? Math.max(16, Math.min(28, Math.floor(room / (textWidth(profession) * 1.04)))) : 28;
   return (
     <div className="flex w-[350px] flex-col items-center" style={{ color: NAVY }}>
-      {/* 專業別太長時換到姓名下一行，避免跟隔壁重疊 */}
-      <div className="flex w-full flex-wrap items-baseline justify-center gap-x-[14px] text-center leading-[1.15]">
-        <span className="whitespace-nowrap text-[42px] font-black tracking-[0.08em]">{member?.name ?? "（請選會員）"}</span>
-        <span className="whitespace-nowrap text-[28px] tracking-[0.04em] text-[#333]">{member?.profession}</span>
+      {/* 專業別固定在姓名後面同一行；太長就縮小字，不換行 */}
+      <div className="-mx-[8px] flex items-baseline justify-center gap-x-[12px] self-stretch whitespace-nowrap text-center leading-[1.15]">
+        <span className="text-[42px] font-black tracking-[0.08em]">{name}</span>
+        <span className="tracking-[0.04em] text-[#333]" style={{ fontSize: profSize }}>
+          {profession}
+        </span>
       </div>
       <div className="mt-[8px] self-stretch pl-[34px] text-[28px] leading-[1.25] tracking-[0.18em] text-[#333]">
         {item.referrals && <div>｜引薦單 {item.referrals} 張</div>}
