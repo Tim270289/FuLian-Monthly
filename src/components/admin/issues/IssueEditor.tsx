@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useDeferredValue, useMemo, useOptimistic, useState, useTransition } from "react";
+import { memo, useDeferredValue, useMemo, useOptimistic, useState, useTransition, type ReactNode } from "react";
 import { addPage, deleteIssue, deletePage, movePage, reorderPage, savePage, unpublishIssue, updateIssueMeta, type Result } from "@/app/admin/issues/actions";
 import { MODULES, moduleLabel, movePageBefore, type IssuePage, type OnlineIssue } from "@/lib/issue-types";
 import type { Member } from "@/lib/members";
-import { renderIssuePages } from "@/magazine/render";
+import { renderIssuePages, type RenderedPage } from "@/magazine/render";
 import { cardClass, inputClass, primaryButton, secondaryButton } from "../ui";
 import { BackCoverEditor, CoverEditor, DynamicsEditor, EventsEditor, GraduatesEditor, LeadershipEditor, RenewalsEditor, StoriesEditor, TalksEditor, TrainingEditor } from "./ModuleEditors";
 import { HighlightsEditor, ImageEditor, RosterEditor } from "./PageEditors";
@@ -36,7 +36,10 @@ export default function IssueEditor({ issue, members, chains, colors }: Props) {
   const previewPages = useMemo(() => pages.map((p) => deferredDrafts[p.id] ?? p), [pages, deferredDrafts]);
   const rendered = useMemo(() => renderIssuePages(previewPages, ctx), [previewPages, ctx]);
   const savedRendered = useMemo(() => renderIssuePages(issue.pages, ctx), [issue.pages, ctx]);
-  const page = draftPages.find((p) => p.id === selected);
+  // 右邊編輯區＋大預覽用「延後」的選取：點左邊時清單先變色，右邊隨後換頁，不會卡住點擊
+  const shownId = useDeferredValue(selected);
+  const switching = shownId !== selected;
+  const page = draftPages.find((p) => p.id === shownId);
   const dirty = Object.keys(drafts).length > 0;
 
   const run = (task: () => Promise<Result | void>) =>
@@ -132,7 +135,7 @@ export default function IssueEditor({ issue, members, chains, colors }: Props) {
                     ⠿
                   </span>
                   <button type="button" onClick={() => setSelected(p.id)} className="shrink-0" aria-label={`編輯第 ${i + 1} 項`}>
-                    {thumbs[0] ? <ScaledPage width={64}>{thumbs[0].node}</ScaledPage> : <div className="flex h-[85px] w-16 items-center justify-center bg-stone-100 text-[10px] text-stone-400">已隱藏</div>}
+                    {thumbs[0] ? <Thumb node={thumbs[0].node} /> : <div className="flex h-[85px] w-16 items-center justify-center bg-stone-100 text-[10px] text-stone-400">已隱藏</div>}
                   </button>
                   <div className="flex min-w-0 flex-1 flex-col">
                     <button type="button" onClick={() => setSelected(p.id)} className="text-left text-sm font-semibold text-stone-900 dark:text-stone-100">
@@ -174,7 +177,7 @@ export default function IssueEditor({ issue, members, chains, colors }: Props) {
 
         {/* 右：編輯＋預覽 */}
         {page ? (
-          <section className="grid gap-6 xl:grid-cols-[minmax(320px,420px)_1fr]">
+          <section className={`grid gap-6 transition-opacity xl:grid-cols-[minmax(320px,420px)_1fr] ${switching ? "opacity-50" : ""}`}>
             <div className={`${cardClass} h-fit space-y-4`}>
               <div className="flex items-center justify-between">
                 <h2 className="text-lg font-semibold text-stone-900 dark:text-stone-100">{moduleLabel(page.module)}</h2>
@@ -230,20 +233,7 @@ export default function IssueEditor({ issue, members, chains, colors }: Props) {
         )}
       </div>
 
-      {/* 整本預覽 */}
-      <section>
-        <h2 className="mb-3 text-lg font-semibold text-stone-900 dark:text-stone-100">整本預覽（共 {rendered.length} 頁）</h2>
-        <div className="flex flex-wrap gap-3">
-          {rendered.map((r, i) => (
-            <button key={r.key} type="button" onClick={() => setSelected(r.sourceId)} className="text-left">
-              <ScaledPage width={150}>{r.node}</ScaledPage>
-              <span className="mt-1 block text-[11px] text-stone-500">
-                {i + 1}・{r.label}
-              </span>
-            </button>
-          ))}
-        </div>
-      </section>
+      <WholePreview rendered={rendered} onSelect={setSelected} />
     </div>
   );
 }
@@ -342,3 +332,27 @@ function CopyPaste({ page, onPaste }: { page: IssuePage; onPaste: (p: IssuePage)
     </>
   );
 }
+
+/** 左邊清單的縮圖：內容沒變就不重畫（點選其他頁時不用重新排版） */
+const Thumb = memo(function Thumb({ node }: { node: ReactNode }) {
+  return <ScaledPage width={64}>{node}</ScaledPage>;
+});
+
+/** 整本預覽：只在內容改變時重畫；捲到畫面外的頁面瀏覽器先不畫（content-visibility） */
+const WholePreview = memo(function WholePreview({ rendered, onSelect }: { rendered: RenderedPage[]; onSelect: (id: string) => void }) {
+  return (
+    <section>
+      <h2 className="mb-3 text-lg font-semibold text-stone-900 dark:text-stone-100">整本預覽（共 {rendered.length} 頁）</h2>
+      <div className="flex flex-wrap gap-3">
+        {rendered.map((r, i) => (
+          <button key={r.key} type="button" onClick={() => onSelect(r.sourceId)} className="text-left" style={{ contentVisibility: "auto", containIntrinsicSize: "150px 220px" }}>
+            <ScaledPage width={150}>{r.node}</ScaledPage>
+            <span className="mt-1 block text-[11px] text-stone-500">
+              {i + 1}・{r.label}
+            </span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+});
