@@ -123,6 +123,16 @@ function fromMember(members: Member[], id: string, key: "company" | "intro" | "p
   return members.find((m) => m.id === id)?.[key] ?? "";
 }
 
+/** 畢業導生、續約會員：預設接在前一個區塊後面，勾選就從新的一頁開始 */
+function OwnPageToggle<T extends GraduatesPage | RenewalsPage>({ page, onChange }: { page: T; onChange: (p: T) => void }) {
+  return (
+    <label className="flex items-center gap-2 text-sm text-stone-700 dark:text-stone-300">
+      <input type="checkbox" checked={!!page.ownPage} onChange={(e) => onChange({ ...page, ownPage: e.target.checked || undefined })} />
+      另起新頁（不跟前面的區塊合併）
+    </label>
+  );
+}
+
 const emptyGraduate = (): Graduate => ({ memberId: "", intro: "", partners: "", inviterId: "", mentorId: "", viceMentorId: "" });
 
 export function GraduatesEditor({ page, onChange, members, chains, issueId }: P<GraduatesPage>) {
@@ -132,7 +142,8 @@ export function GraduatesEditor({ page, onChange, members, chains, issueId }: P<
   return (
     <div className="space-y-4">
       <Field name="區塊標題" value={d.title} onChange={(title) => set({ title })} placeholder="十一月畢業導生" />
-      <p className="text-xs text-stone-500">多位畢業導生會往下排，一頁最多 3 位，超過自動分頁。</p>
+      <p className="text-xs text-stone-500">多位畢業導生會往下排；跟上下相鄰的續約會員放得下就排在同一頁，放不下自動接到下一頁。</p>
+      <OwnPageToggle page={page} onChange={onChange} />
       {d.graduates.map((g, i) => {
         const up = (patch: Partial<Graduate>) => set({ graduates: d.graduates.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
         return (
@@ -141,8 +152,13 @@ export function GraduatesEditor({ page, onChange, members, chains, issueId }: P<
             <MemberSelect {...pick} value={g.memberId} onChange={(memberId) => up({ memberId })} />
             <Field name="品牌簡介（可換行，留空帶出會員總名單的介紹）" rows={5} value={g.intro} onChange={(intro) => up({ intro })} placeholder={fromMember(members, g.memberId, "intro")} />
             <Field name="理想合作對象（留空帶出會員總名單的資料）" value={g.partners} onChange={(partners) => up({ partners })} placeholder={fromMember(members, g.memberId, "partners") || "家事律師 企業顧問 勞資顧問"} />
-            <span className={label}>QR Code（選填）</span>
-            <ImageUpload issueId={issueId} label="QR Code" value={g.qr} onChange={(qr) => up({ qr })} />
+            <Field name="QR Code 網址（選填，貼上網址自動產生）" value={g.qrUrl ?? ""} onChange={(qrUrl) => up({ qrUrl })} placeholder="https://line.me/… 或官網、IG 連結" />
+            {!g.qrUrl?.trim() && g.qr && (
+              <>
+                <span className={label}>已上傳的 QR Code 圖片（填了網址就改用網址產生）</span>
+                <ImageUpload issueId={issueId} label="QR Code" value={g.qr} onChange={(qr) => up({ qr })} />
+              </>
+            )}
             {(
               [
                 ["inviterId", "邀約人"],
@@ -172,7 +188,8 @@ export function RenewalsEditor({ page, onChange, members, chains }: P<RenewalsPa
   return (
     <div className="space-y-4">
       <Field name="區塊標題" value={d.renewalsTitle} onChange={(renewalsTitle) => set({ renewalsTitle })} placeholder="十一月續約會員" />
-      <p className="text-xs text-stone-500">一排 4 位、一頁最多 12 位，超過自動分頁。</p>
+      <p className="text-xs text-stone-500">一排 4 位；跟上下相鄰的畢業導生放得下就排在同一頁，放不下自動接到下一頁。</p>
+      <OwnPageToggle page={page} onChange={onChange} />
       {d.renewals.map((r, i) => {
         const up = (patch: Partial<typeof r>) => set({ renewals: d.renewals.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
         return (

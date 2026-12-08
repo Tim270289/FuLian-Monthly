@@ -1,23 +1,24 @@
 // 把一期的頁面設定展開成實際的月刊頁（會員夥伴可能展開成好幾頁），後台預覽與發布轉圖共用
 import type { ReactNode } from "react";
-import { moduleLabel, type Credit, type IssuePage } from "@/lib/issue-types";
+import { moduleLabel, type Credit, type GraduatesPage, type IssuePage, type RenewalsPage } from "@/lib/issue-types";
 import type { Member } from "@/lib/members";
 import BackCoverPage from "./pages/BackCover";
 import CoverPageView from "./pages/Cover";
 import DynamicsPage from "./pages/Dynamics";
 import EventsPage from "./pages/Events";
 import HighlightsPage from "./pages/Highlights";
-import GraduatesPage from "./pages/Graduates";
 import LeadershipPage from "./pages/Leadership";
-import RenewalsPage from "./pages/Renewals";
 import StoriesPage from "./pages/Stories";
 import TalksPage from "./pages/Talks";
 import ImagePageView from "./pages/ImagePageView";
 import RosterPage from "./pages/Roster";
+import { layoutFlow } from "./flow-layout";
+import FlowPage from "./pages/Flow";
 import { layoutRoster } from "./roster-layout";
 
 export type RenderContext = { members: Member[]; chains: string[]; colors: Record<string, string>; credits?: Credit[] };
-export type RenderedPage = { key: string; sourceId: string; label: string; node: ReactNode };
+/** sourceIds：這一頁用到哪些模組（畢業導生＋續約會員可能合併在同一頁）；sourceId 是第一個 */
+export type RenderedPage = { key: string; sourceId: string; sourceIds: string[]; label: string; node: ReactNode };
 
 /** 每 size 個一組（至少一組，讓空白模組也有一頁預覽） */
 const chunk = <T,>(list: T[], size: number) => (list.length === 0 ? [[]] : Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, i * size + size)));
@@ -28,9 +29,26 @@ export function renderIssuePages(pages: IssuePage[], ctx: RenderContext): Render
   // 頁碼：封面（第 1 頁）不印，之後從 01 開始，跟 001 期一樣；圖片頁自己有設計，不另外印
   const number = () => (out.length === 0 ? undefined : out.length);
 
+  // 相鄰的畢業導生、續約會員先收集起來，遇到別的模組（或最後）再一起排版
+  let flow: (GraduatesPage | RenewalsPage)[] = [];
+  const flush = () => {
+    if (flow.length === 0) return;
+    layoutFlow(flow).forEach((sheet, i) => {
+      const ids = [...new Set(sheet.sections.map((s) => s.sourceId))];
+      const labels = [...new Set(sheet.sections.map((s) => moduleLabel(s.kind)))].join("＋");
+      out.push({ key: `${flow[0].id}-flow-${i}`, sourceId: ids[0], sourceIds: ids, label: labels, node: <FlowPage sheet={sheet} members={byId} pageNumber={number()} /> });
+    });
+    flow = [];
+  };
+
   for (const page of pages) {
     if (page.hidden) continue;
-    const one = (node: ReactNode) => out.push({ key: page.id, sourceId: page.id, label: moduleLabel(page.module), node });
+    if (page.module === "graduates" || page.module === "renewals") {
+      flow.push(page);
+      continue;
+    }
+    flush();
+    const one = (node: ReactNode) => out.push({ key: page.id, sourceId: page.id, sourceIds: [page.id], label: moduleLabel(page.module), node });
     switch (page.module) {
       case "image":
         one(<ImagePageView image={page.image} />);
@@ -44,26 +62,17 @@ export function renderIssuePages(pages: IssuePage[], ctx: RenderContext): Render
       case "highlights":
         one(<HighlightsPage data={page.data} members={byId} pageNumber={number()} />);
         break;
-      case "graduates":
-      case "renewals":
       case "leadership": {
-        // 這三種人多時會自動分頁
+        // 人多時自動分頁（一頁 4 位，第二頁起不重複標題）
         const p = page;
-        const groups =
-          p.module === "graduates" ? chunk(p.data.graduates, 3) : p.module === "renewals" ? chunk(p.data.renewals, 12) : chunk(p.data.leaders, 4);
-        groups.forEach((group, i) => {
-          const pageNumber = number();
-          const title = p.module === "graduates" ? p.data.title : p.module === "renewals" ? p.data.renewalsTitle : p.data.title;
-          const shown = i > 0 && p.module !== "leadership" ? `${title}（續）` : title;
-          const node =
-            p.module === "graduates" ? (
-              <GraduatesPage title={shown} graduates={group as typeof p.data.graduates} members={byId} pageNumber={pageNumber} />
-            ) : p.module === "renewals" ? (
-              <RenewalsPage title={shown} renewals={group as typeof p.data.renewals} members={byId} pageNumber={pageNumber} />
-            ) : (
-              <LeadershipPage title={title} leaders={group as typeof p.data.leaders} members={byId} showHeader={i === 0} pageNumber={pageNumber} />
-            );
-          out.push({ key: `${p.id}-${i}`, sourceId: p.id, label: `${moduleLabel(p.module)}${i > 0 ? `（第 ${i + 1} 頁）` : ""}`, node });
+        chunk(p.data.leaders, 4).forEach((group, i) => {
+          out.push({
+            key: `${p.id}-${i}`,
+            sourceId: p.id,
+            sourceIds: [p.id],
+            label: `${moduleLabel(p.module)}${i > 0 ? `（第 ${i + 1} 頁）` : ""}`,
+            node: <LeadershipPage title={p.data.title} leaders={group} members={byId} showHeader={i === 0} pageNumber={number()} />,
+          });
         });
         break;
       }
@@ -91,6 +100,7 @@ export function renderIssuePages(pages: IssuePage[], ctx: RenderContext): Render
           out.push({
             key: `${page.id}-${i}`,
             sourceId: page.id,
+            sourceIds: [page.id],
             label: `${moduleLabel("roster")}${i > 0 ? `（第 ${i + 1} 頁）` : ""}`,
             node: <RosterPage title={data.title} sheet={sheet} pageNumber={number()} />,
           });
@@ -99,5 +109,6 @@ export function renderIssuePages(pages: IssuePage[], ctx: RenderContext): Render
       }
     }
   }
+  flush();
   return out;
 }

@@ -80,7 +80,7 @@ export default function IssueEditor({ issue, members, chains, colors }: Props) {
         <aside className="space-y-3">
           <ol className={`space-y-2 ${pending ? "opacity-60" : ""}`}>
             {draftPages.map((p, i) => {
-              const thumbs = rendered.filter((r) => r.sourceId === p.id);
+              const thumbs = rendered.filter((r) => r.sourceIds.includes(p.id));
               return (
                 <li
                   key={p.id}
@@ -165,7 +165,7 @@ export default function IssueEditor({ issue, members, chains, colors }: Props) {
             </div>
             <div className="space-y-4">
               {rendered
-                .filter((r) => r.sourceId === page.id)
+                .filter((r) => r.sourceIds.includes(page.id))
                 .map((r) => (
                   <figure key={r.key}>
                     <figcaption className="mb-1 text-xs text-stone-500">

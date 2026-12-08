@@ -1,8 +1,9 @@
-// 模組：續約會員（一頁最多 12 位，一排 4 位），版面照 001 期第 3 頁下半
+// 模組：續約會員（一排 4 位，跟畢業導生共用頁面），版面照 001 期第 3 頁下半
 import MemberPhoto from "@/components/MemberPhoto";
 import type { Renewal } from "@/lib/issue-types";
 import type { Member } from "@/lib/members";
-import { NAVY, PageFrame, SectionTitle } from "../theme";
+import { EMPTY_H, RENEWAL_GAP, RENEWAL_HEAD_GAP, RENEWAL_ROW_H } from "../flow-layout";
+import { NAVY, SectionTitle } from "../theme";
 
 /** 估算文字寬度（全形字 1、英數半形 0.55），單位是字級的倍數 */
 const textWidth = (t: string) => [...t].reduce((w, c) => w + (c.charCodeAt(0) < 0x2e80 ? 0.55 : 1), 0);
@@ -44,23 +45,27 @@ function RenewalCard({ item, member }: { item: Renewal; member?: Member }) {
   );
 }
 
-export default function RenewalsPage({ title, renewals, members, pageNumber }: { title: string; renewals: Renewal[]; members: Map<string, Member>; pageNumber?: number }) {
-  const rows = [0, 4, 8].map((i) => renewals.slice(i, i + 4)).filter((r) => r.length > 0);
+/** 續約會員區塊（標題＋一排 4 位），由 FlowPage 排進月刊頁 */
+export function RenewalsSection({ title, renewals, members }: { title: string; renewals: Renewal[]; members: Map<string, Member> }) {
+  const rows = Array.from({ length: Math.ceil(renewals.length / 4) }, (_, i) => renewals.slice(i * 4, i * 4 + 4));
   return (
-    <PageFrame pageNumber={pageNumber}>
-      <div className="absolute inset-x-0 top-[75px] flex flex-col">
-        <SectionTitle text={title} />
-        {renewals.length === 0 && <p className="pt-[600px] text-center text-[44px] text-stone-400">請在左側新增續約會員</p>}
-        <div className="mt-[40px] flex flex-col gap-[60px]">
-          {rows.map((row, r) => (
-            <div key={r} className="flex justify-center gap-[24px]">
+    <div className="flex flex-col">
+      <SectionTitle text={title} />
+      <div className="flex flex-col" style={{ marginTop: RENEWAL_HEAD_GAP, gap: RENEWAL_GAP }}>
+        {renewals.length === 0 ? (
+          <p className="text-center text-[44px] text-stone-400" style={{ height: EMPTY_H, lineHeight: `${EMPTY_H}px` }}>
+            請在左側新增續約會員
+          </p>
+        ) : (
+          rows.map((row, r) => (
+            <div key={r} className="flex justify-center gap-[24px] overflow-hidden" style={{ height: RENEWAL_ROW_H }}>
               {row.map((item, i) => (
                 <RenewalCard key={i} item={item} member={members.get(item.memberId)} />
               ))}
             </div>
-          ))}
-        </div>
+          ))
+        )}
       </div>
-    </PageFrame>
+    </div>
   );
 }

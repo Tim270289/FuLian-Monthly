@@ -1,12 +1,13 @@
-// 模組：畢業導生（一頁最多 3 位往下排），背景是 001 期第 3 頁的青綠金色流線底圖
+// 模組：畢業導生（每位一塊往下排，跟續約會員共用頁面），背景是 001 期第 3 頁的青綠金色流線底圖
 import MemberPhoto from "@/components/MemberPhoto";
+import QrCode from "../QrCode";
 import type { Graduate } from "@/lib/issue-types";
 import type { Member } from "@/lib/members";
-import { Img, NAVY, PageFrame, SectionTitle, asset } from "../theme";
+import { EMPTY_H, GRADUATE_GAP, GRADUATE_HEAD_GAP, GRADUATE_H } from "../flow-layout";
+import { Img, NAVY, SectionTitle, asset } from "../theme";
 
 const RED = "#c62828";
-/** 每位畢業導生的區塊高度（三位剛好排滿一頁） */
-const BLOCK_H = 590;
+const BLOCK_H = GRADUATE_H;
 /** 紅條底部（膠囊形也切齊這裡） */
 const BAR_BOTTOM = 470;
 /** 左上圓頭的圓心與半徑（量自 001 期第 3 頁） */
@@ -72,9 +73,9 @@ function GraduateBlock({ g, members }: { g: Graduate; members: Map<string, Membe
           <div className="whitespace-nowrap text-[38px] font-black tracking-[0.08em]">{g.partners || m?.partners}</div>
         </div>
       </div>
-      {g.qr && (
-        <div className="absolute right-[110px] top-[300px] rounded-[16px] bg-white p-[9px] shadow-md">
-          <Img src={g.qr} style={{ width: 142, height: 142, objectFit: "contain" }} />
+      {(g.qrUrl?.trim() || g.qr) && (
+        <div className="absolute right-[110px] top-[300px] z-10 rounded-[16px] bg-white p-[9px] shadow-md">
+          {g.qrUrl?.trim() ? <QrCode value={g.qrUrl.trim()} size={142} /> : <Img src={g.qr!} style={{ width: 142, height: 142, objectFit: "contain" }} />}
         </div>
       )}
       {/* 邀約人、導師、副導師 */}
@@ -87,19 +88,20 @@ function GraduateBlock({ g, members }: { g: Graduate; members: Map<string, Membe
   );
 }
 
-export default function GraduatesPage({ title, graduates, members, pageNumber }: { title: string; graduates: Graduate[]; members: Map<string, Member>; pageNumber?: number }) {
+/** 畢業導生區塊（標題＋每位一塊），由 FlowPage 排進月刊頁 */
+export function GraduatesSection({ title, graduates, members }: { title: string; graduates: Graduate[]; members: Map<string, Member> }) {
   return (
-    <PageFrame pageNumber={pageNumber}>
-      <div className="absolute inset-x-0 top-[75px] flex flex-col">
-        <SectionTitle text={title} />
-        <div className="mt-[26px] flex flex-col gap-[20px]">
-          {graduates.length === 0 ? (
-            <p className="pt-[600px] text-center text-[44px] text-stone-400">請在左側新增畢業導生</p>
-          ) : (
-            graduates.map((g, i) => <GraduateBlock key={i} g={g} members={members} />)
-          )}
-        </div>
+    <div className="flex flex-col">
+      <SectionTitle text={title} />
+      <div className="flex flex-col" style={{ marginTop: GRADUATE_HEAD_GAP, gap: GRADUATE_GAP }}>
+        {graduates.length === 0 ? (
+          <p className="text-center text-[44px] text-stone-400" style={{ height: EMPTY_H, lineHeight: `${EMPTY_H}px` }}>
+            請在左側新增畢業導生
+          </p>
+        ) : (
+          graduates.map((g, i) => <GraduateBlock key={i} g={g} members={members} />)
+        )}
       </div>
-    </PageFrame>
+    </div>
   );
 }

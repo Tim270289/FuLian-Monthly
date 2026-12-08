@@ -53,15 +53,17 @@ export type DynamicsData = {
 /** 富聯動能：教育培訓大回顧＋累計成績 */
 export type DynamicsPage = { id: string; module: "dynamics"; hidden?: boolean; data: DynamicsData };
 
-export type Graduate = { memberId: string; intro: string; partners: string; qr?: string; inviterId: string; mentorId: string; viceMentorId: string };
+/** qrUrl：貼網址自動產生 QR Code（優先）；qr：舊的上傳圖片 */
+export type Graduate = { memberId: string; intro: string; partners: string; qrUrl?: string; qr?: string; inviterId: string; mentorId: string; viceMentorId: string };
 export type GraduatesData = { title: string; graduates: Graduate[] };
-/** 畢業導生：品牌簡介、理想合作對象、邀約人／導師／副導師（一頁最多 3 位，超過自動分頁） */
-export type GraduatesPage = { id: string; module: "graduates"; hidden?: boolean; data: GraduatesData };
+/** 畢業導生：品牌簡介、理想合作對象、邀約人／導師／副導師
+ *  跟相鄰的續約會員自動排在同一頁（放得下的話）；ownPage = 另起新頁 */
+export type GraduatesPage = { id: string; module: "graduates"; hidden?: boolean; ownPage?: boolean; data: GraduatesData };
 
 export type Renewal = { memberId: string; referrals: string; guests: string; sworn: string; years: string };
 export type RenewalsData = { renewalsTitle: string; renewals: Renewal[] };
-/** 續約會員（一頁最多 12 位，一排 4 位，超過自動分頁） */
-export type RenewalsPage = { id: string; module: "renewals"; hidden?: boolean; data: RenewalsData };
+/** 續約會員（一排 4 位）；跟相鄰的畢業導生自動排在同一頁，放不下自動接到下一頁；ownPage = 另起新頁 */
+export type RenewalsPage = { id: string; module: "renewals"; hidden?: boolean; ownPage?: boolean; data: RenewalsData };
 
 export type Leader = { role: string; memberId: string; company: string; desc: string };
 export type LeadershipData = { title: string; leaders: Leader[] };
