@@ -21,9 +21,10 @@ export async function saveMember(fd: FormData): Promise<Result> {
   const profession = text(fd, "profession");
   const chain = text(fd, "chain");
   const company = text(fd, "company");
+  const partners = text(fd, "partners");
   const intro = String(fd.get("intro") ?? "").replace(/\r\n/g, "\n").trim();
   if (!name) return { error: "請填姓名" };
-  if (company.length > 60 || intro.length > 400) return { error: "公司與職稱或介紹太長" };
+  if (company.length > 60 || intro.length > 400 || partners.length > 60) return { error: "公司與職稱、介紹或理想合作對象太長" };
   if (name.length > 20 || profession.length > 40) return { error: "姓名或專業別太長" };
   if (!(await listChains()).includes(chain)) return { error: "請選擇產業鏈" };
 
@@ -43,9 +44,9 @@ export async function saveMember(fd: FormData): Promise<Result> {
         await removePhoto(existing.photo);
         delete existing.crop; // 換了照片，原本的取景不適用
       }
-      Object.assign(existing, { name, profession, chain, company, intro, photo: url, updatedAt: now });
+      Object.assign(existing, { name, profession, chain, company, intro, partners, photo: url, updatedAt: now });
     } else {
-      members.push({ id: randomUUID(), name, profession, chain, company, intro, photo: url, createdAt: now, updatedAt: now } satisfies Member);
+      members.push({ id: randomUUID(), name, profession, chain, company, intro, partners, photo: url, createdAt: now, updatedAt: now } satisfies Member);
     }
     await saveMembers(members);
   } catch (error) {
@@ -152,7 +153,7 @@ export async function deleteChain(name: string): Promise<Result> {
   return {};
 }
 
-/** 從 001 期月刊帶入公司與職稱、介紹：只補空白的欄位，已經填過的不會被蓋掉 */
+/** 從 001 期月刊帶入公司與職稱、介紹、理想合作對象：只補空白的欄位，已經填過的不會被蓋掉 */
 export async function importProfiles001(): Promise<Result & { filled?: number; names?: string[] }> {
   await requireAdmin();
   const members = await listMembers();
@@ -167,6 +168,10 @@ export async function importProfiles001(): Promise<Result & { filled?: number; n
     }
     if (!m.intro && p.intro) {
       m.intro = p.intro;
+      changed = true;
+    }
+    if (!m.partners && p.partners) {
+      m.partners = p.partners;
       changed = true;
     }
     if (changed) {

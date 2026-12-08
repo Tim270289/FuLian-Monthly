@@ -103,6 +103,10 @@ export default function MemberForm({ chains, member, onDone }: { chains: string[
           <span className="mb-1 block text-sm text-stone-600 dark:text-stone-300">介紹（可換行）</span>
           <textarea name="intro" rows={3} maxLength={400} defaultValue={member?.intro} placeholder="一兩句介紹或品牌簡介，領導團隊、畢業導生頁面會自動帶出" className={inputClass} />
         </label>
+        <label className="block">
+          <span className="mb-1 block text-sm text-stone-600 dark:text-stone-300">理想合作對象</span>
+          <input name="partners" maxLength={60} defaultValue={member?.partners} placeholder="例如 家事律師 企業顧問 勞資顧問" className={inputClass} />
+        </label>
         {error && (
           <p role="alert" className="text-sm text-red-600 dark:text-red-400">
             {error}

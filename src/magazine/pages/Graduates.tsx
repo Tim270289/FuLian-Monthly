@@ -47,7 +47,7 @@ function GraduateBlock({ g, members }: { g: Graduate; members: Map<string, Membe
       <div className="absolute left-[545px] right-[90px] top-[370px] flex h-[100px] items-center rounded-r-[24px] pl-[50px] text-white" style={{ background: RED }}>
         <div className="leading-tight">
           <div className="text-[25px] tracking-[0.1em]">理想合作對象</div>
-          <div className="whitespace-nowrap text-[38px] font-black tracking-[0.08em]">{g.partners}</div>
+          <div className="whitespace-nowrap text-[38px] font-black tracking-[0.08em]">{g.partners || m?.partners}</div>
         </div>
       </div>
       {g.qr && (

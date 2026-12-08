@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import QuickLinks from "@/components/admin/QuickLinks";
 
 type Module = { title: string; desc: string; href?: string };
 
@@ -17,6 +19,9 @@ export default function AdminHome() {
     <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6">
       <h1 className="text-2xl font-bold text-stone-900 dark:text-stone-100">月刊上線模組</h1>
       <p className="mt-2 text-sm text-stone-600 dark:text-stone-400">每一期由頁面模組組成，會員資料都從會員總名單取用。</p>
+      <Suspense fallback={null}>
+        <QuickLinks />
+      </Suspense>
       <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {MODULES.map((m) => {
           const body = (

@@ -1,7 +1,7 @@
-// 從 001 期月刊（2026-11）抓出來的會員公司與職稱、介紹，用姓名對應會員總名單
+// 從 001 期月刊（2026-11）抓出來的會員公司與職稱、介紹、理想合作對象，用姓名對應會員總名單
 // 後台「會員總名單」的「從 001 期帶入」按鈕會用這份資料補上空白欄位（換行照月刊排版）
 
-export const PROFILES_001: Record<string, { company: string; intro: string }> = {
+export const PROFILES_001: Record<string, { company: string; intro: string; partners?: string }> = {
   陳奎翔: { company: "蜂電綠能有限公司 負責人", intro: "讓社群經營專家協助您的品牌在網路世界中掀起風潮！" },
   謝昀𩢴: { company: "明源橡膠MyLaLA 業務總監", intro: "新型專利醫療級技術開發運動彈力用品" },
   蔡伊閔: { company: "植曜健康選品 PT太太", intro: "17＋年物理治療師幫你挑選關節保健品，\n省下寶貴的時間，不踩雷。" },
@@ -20,5 +20,6 @@ export const PROFILES_001: Record<string, { company: string; intro: string }> = 
     company: "家協偵探社",
     intro:
       "我們提供行蹤調查、婚前徵信、外遇蒐證、企業內部調查、國\n外調查，以及手機與電腦反監控等專業服務。\n多年來，我們處理過台灣及海外多種類型案件，從了解問題、\n規劃方向到案件執行，全程重視隱私與保密。\n如果您正面對難以確認的疑慮，歡迎預約一對一免費保密諮詢。\n家協偵探社，真相不猜測，答案有方向。",
+    partners: "家事律師 企業顧問 勞資顧問",
   },
 };

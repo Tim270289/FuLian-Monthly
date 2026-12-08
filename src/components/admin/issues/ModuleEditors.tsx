@@ -119,7 +119,7 @@ export function DynamicsEditor({ page, onChange }: P<DynamicsPage>) {
 }
 
 /** 會員總名單裡的公司與職稱／介紹，給編輯器當灰字提示（留空時月刊會用這份） */
-function fromMember(members: Member[], id: string, key: "company" | "intro") {
+function fromMember(members: Member[], id: string, key: "company" | "intro" | "partners") {
   return members.find((m) => m.id === id)?.[key] ?? "";
 }
 
@@ -140,7 +140,7 @@ export function GraduatesEditor({ page, onChange, members, chains, issueId }: P<
             <p className="text-sm font-semibold text-stone-700 dark:text-stone-300">第 {i + 1} 位</p>
             <MemberSelect {...pick} value={g.memberId} onChange={(memberId) => up({ memberId })} />
             <Field name="品牌簡介（可換行，留空帶出會員總名單的介紹）" rows={5} value={g.intro} onChange={(intro) => up({ intro })} placeholder={fromMember(members, g.memberId, "intro")} />
-            <Field name="理想合作對象" value={g.partners} onChange={(partners) => up({ partners })} placeholder="家事律師 企業顧問 勞資顧問" />
+            <Field name="理想合作對象（留空帶出會員總名單的資料）" value={g.partners} onChange={(partners) => up({ partners })} placeholder={fromMember(members, g.memberId, "partners") || "家事律師 企業顧問 勞資顧問"} />
             <span className={label}>QR Code（選填）</span>
             <ImageUpload issueId={issueId} label="QR Code" value={g.qr} onChange={(qr) => up({ qr })} />
             {(

@@ -20,7 +20,7 @@ export default function ImportProfilesButton() {
 
   return (
     <div className="mt-5 border-t border-stone-200 pt-4 dark:border-stone-700">
-      <h3 className="mb-1 text-sm font-semibold text-stone-900 dark:text-stone-100">公司與職稱、介紹</h3>
+      <h3 className="mb-1 text-sm font-semibold text-stone-900 dark:text-stone-100">公司與職稱、介紹、理想合作對象</h3>
       <p className="mb-2 text-xs text-stone-500 dark:text-stone-400">從 001 期月刊帶入 9 位（領導團隊 8 位＋畢業導生）。只補空白的欄位，已填過的不會被蓋掉。</p>
       <button type="button" onClick={run} disabled={busy} className={secondaryButton}>
         {busy ? "帶入中…" : "從 001 期帶入"}

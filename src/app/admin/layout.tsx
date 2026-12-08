@@ -35,6 +35,9 @@ async function Guard({ children }: { children: ReactNode }) {
           <Link href="/admin/members" className="hover:text-white">
             會員總名單
           </Link>
+          <Link href="/admin/settings" className="hover:text-white">
+            後台設定
+          </Link>
           <span className="ml-auto text-stone-400">{admin}</span>
           <form action={logout}>
             <button className="hover:text-white">登出</button>

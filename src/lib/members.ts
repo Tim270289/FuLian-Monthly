@@ -15,6 +15,8 @@ export type Member = {
   company?: string;
   /** 介紹／品牌簡介（可換行；領導團隊、畢業導生頁面會自動帶出） */
   intro?: string;
+  /** 理想合作對象，例如 家事律師 企業顧問 勞資顧問（畢業導生頁面會自動帶出） */
+  partners?: string;
   /** 去背照網址 */
   photo?: string;
   /** 取景（不裁切原圖）；沒有就用預設：寬度填滿、上緣對齊 */
