@@ -51,8 +51,26 @@ export type DynamicsData = {
   stats: { label: string; value: string; target?: string }[];
   totalLabel: string;
   totalValue: string;
+  /** 當月紀錄（跟累計成績同樣格式；off 為不顯示但保留資料） */
+  monthly?: StatBlock & { off?: boolean };
+  /** 累計成績排在當月紀錄前面（預設先當月、再累計） */
+  totalFirst?: boolean;
 };
-/** 富聯動能：教育培訓大回顧＋累計成績 */
+/** 一個成績框：小標、統計期間、項目（實際／目標）、底部總計（底部數字留空就不顯示） */
+export type StatBlock = { label: string; period: string; stats: { label: string; value: string; target?: string }[]; totalLabel: string; totalValue: string };
+export const newMonthlyBlock = (): StatBlock => ({
+  label: "當月成績回顧",
+  period: "",
+  stats: [
+    { label: "來賓邀約數", value: "" },
+    { label: "一對一次數", value: "" },
+    { label: "引薦單數", value: "" },
+    { label: "引薦金額", value: "" },
+  ],
+  totalLabel: "本月引薦金額",
+  totalValue: "",
+});
+/** 富聯動能：教育培訓大回顧＋當月紀錄＋累計成績 */
 export type DynamicsPage = { id: string; module: "dynamics"; hidden?: boolean; data: DynamicsData };
 
 /** qrUrl：貼網址自動產生 QR Code（優先）；qr：舊的上傳圖片 */
@@ -72,7 +90,11 @@ export type LeadershipData = { title: string; leaders: Leader[] };
 /** 領導團隊（一頁 4 位，紅色長條左右交錯，超過自動分頁） */
 export type LeadershipPage = { id: string; module: "leadership"; hidden?: boolean; data: LeadershipData };
 
-export type StoriesData = { title: string; stories: { referrerId: string; refereeId: string; image?: string; caption: string }[] };
+export type StoriesData = {
+  title: string;
+  /** amount：成交金額（只填數字，顯示時自動加 NT$ 與逗號）；image2：第二張截圖（選填，兩張並排） */
+  stories: { referrerId: string; refereeId: string; image?: string; image2?: string; amount?: string; caption: string }[];
+};
 /** 商務故事：引薦人、引薦截圖、受引薦人＋說明（最多 3 則） */
 export type StoriesPage = { id: string; module: "stories"; hidden?: boolean; data: StoriesData };
 
@@ -80,13 +102,20 @@ export type TalksData = { title: string; talks: { memberId: string; date: string
 /** 近期主題專講（最多 4 場；沒海報就顯示 Coming Up＋講者照片） */
 export type TalksPage = { id: string; module: "talks"; hidden?: boolean; data: TalksData };
 
+export type EventItem = { photo?: string; title: string; person: string; date: string; place: string };
 export type EventsData = {
   title: string;
   banner?: string;
+  /** 未來活動 */
+  upcomingLabel?: string;
+  upcoming?: EventItem[];
+  /** 歷史活動花絮（沿用舊欄位名稱，舊資料不用搬） */
   recapLabel: string;
-  events: { photo?: string; title: string; person: string; date: string; place: string }[];
+  events: EventItem[];
+  /** 歷史活動花絮排在未來活動前面（預設先未來、再歷史） */
+  recapFirst?: boolean;
 };
-/** 活動情報：上方橫幅圖＋活動花絮 */
+/** 活動情報：上方橫幅圖＋未來活動＋歷史活動花絮 */
 export type EventsPage = { id: string; module: "events"; hidden?: boolean; data: EventsData };
 
 export type BackCoverData = {
@@ -114,11 +143,11 @@ export const MODULES: { key: ModuleKey; label: string; desc: string }[] = [
   { key: "highlights", label: "富聯高光時刻", desc: "金質獎章與本月優秀會員獎狀，從會員名單挑人" },
   { key: "graduates", label: "畢業導生", desc: "畢業導生介紹；跟相鄰的續約會員放得下就合併同一頁" },
   { key: "renewals", label: "續約會員", desc: "本月續約會員，一排 4 位；跟相鄰的畢業導生放得下就合併同一頁" },
-  { key: "stories", label: "商務故事", desc: "引薦人、引薦截圖、受引薦人與成功案例說明" },
-  { key: "dynamics", label: "富聯動能", desc: "教育培訓大回顧與累計成績數字" },
+  { key: "stories", label: "商務故事", desc: "引薦人、引薦截圖（可兩張）、受引薦人、成交金額與成功案例說明" },
+  { key: "dynamics", label: "富聯動能", desc: "教育培訓大回顧、當月紀錄與累計成績（順序可對調）" },
   { key: "training", label: "教育培訓回顧", desc: "整頁回顧每週教育培訓：主題、三個重點、成功案例" },
   { key: "talks", label: "近期主題專講", desc: "講者、日期，有海報放海報，沒有就顯示 Coming Up" },
-  { key: "events", label: "活動情報", desc: "活動橫幅與活動花絮（照片、人、時間、地點）" },
+  { key: "events", label: "活動情報", desc: "活動橫幅、未來活動與歷史活動花絮（照片、人、時間、地點，順序可對調）" },
   { key: "leadership", label: "領導團隊", desc: "主席、副主席、各協調員，一頁 4 位" },
   { key: "backcover", label: "封底", desc: "QR Code、宣傳圖、總編輯與出版日" },
   { key: "roster", label: "會員夥伴", desc: "自動依產業鏈排出會員名冊，人多會自動分頁" },
@@ -241,6 +270,7 @@ export function newPage(module: ModuleKey, id: string, issueId = ""): IssuePage 
           ],
           totalLabel: "富聯創會至今引薦金額",
           totalValue: "",
+          monthly: newMonthlyBlock(),
         },
       };
     case "training":
@@ -257,7 +287,7 @@ export function newPage(module: ModuleKey, id: string, issueId = ""): IssuePage 
     case "talks":
       return { id, module, data: { title: "近期主題專講", talks: [] } };
     case "events":
-      return { id, module, data: { title: "活動情報", recapLabel: "活動花絮＿大回顧！", events: [] } };
+      return { id, module, data: { title: "活動情報", upcomingLabel: "未來活動＿搶先看！", upcoming: [], recapLabel: "活動花絮＿大回顧！", events: [] } };
     case "roster":
       return { id, module, data: { title: "第十一屆會員夥伴", chains: [] } };
   }

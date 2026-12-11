@@ -1,12 +1,13 @@
 "use client";
 
-import type { BackCoverPage, CoverPage, DynamicsPage, EventsPage, Graduate, GraduatesPage, LeadershipPage, RenewalsPage, StoriesPage, TalksPage, TrainingPage } from "@/lib/issue-types";
-import { formatPercent, statPercent } from "@/lib/issue-types";
+import type { BackCoverPage, CoverPage, DynamicsPage, EventItem, StatBlock, EventsPage, Graduate, GraduatesPage, LeadershipPage, RenewalsPage, StoriesPage, TalksPage, TrainingPage } from "@/lib/issue-types";
+import { formatPercent, newMonthlyBlock, statPercent } from "@/lib/issue-types";
 import type { Member } from "@/lib/members";
 import { inputClass, secondaryButton } from "../ui";
 import DateRangeField, { DateField } from "./DateRangeField";
 import ImageUpload from "./ImageUpload";
 import MemberSelect from "./MemberSelect";
+import { eventsLayout } from "@/magazine/events-layout";
 
 const small = `${secondaryButton} !px-2 !py-1 !text-xs`;
 const label = "mb-1 block text-xs text-stone-500 dark:text-stone-400";
@@ -103,25 +104,67 @@ export function DynamicsEditor({ page, onChange }: P<DynamicsPage>) {
           ))}
         </fieldset>
       )}
-      <fieldset className="space-y-2">
-        <legend className={legend}>累計成績</legend>
-        <Field name="小標" value={d.statsLabel} onChange={(statsLabel) => set({ statsLabel })} />
-        <DateRangeField label="統計期間" value={d.period} onChange={(period) => set({ period })} />
-        <p className="text-xs text-neutral-500">項目／實際數字／標準目標：填了目標會自動算達成率，月刊上顯示數據條。數字直接打就好，月刊會自動加千分位逗號</p>
-        {d.stats.map((s, i) => (
-          <div key={i} className="grid grid-cols-[1.2fr_1fr_1fr_3.5rem] items-center gap-2">
-            <input value={s.label} onChange={(e) => set({ stats: d.stats.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)) })} className={inputClass} />
-            <input value={s.value} placeholder="實際 86人" onChange={(e) => set({ stats: d.stats.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)) })} className={inputClass} />
-            <input value={s.target ?? ""} placeholder="目標 100人" onChange={(e) => set({ stats: d.stats.map((x, j) => (j === i ? { ...x, target: e.target.value } : x)) })} className={inputClass} />
-            <span className="text-right text-sm tabular-nums text-neutral-500">{formatPercent(statPercent(s.value, s.target)) || "—"}</span>
+      {(() => {
+        const total: StatBlock = { label: d.statsLabel, period: d.period, stats: d.stats, totalLabel: d.totalLabel, totalValue: d.totalValue };
+        const totalBox = (
+          <StatBlockFields
+            key="total"
+            title="累計成績"
+            block={total}
+            totalPlaceholder="$277,698,917"
+            onChange={(b) => set({ statsLabel: b.label, period: b.period, stats: b.stats, totalLabel: b.totalLabel, totalValue: b.totalValue })}
+          />
+        );
+        const monthOn = !!d.monthly && !d.monthly.off;
+        const monthBox = (
+          <div key="monthly" className="space-y-2">
+            <label className="flex items-center gap-2 text-sm text-stone-700 dark:text-stone-300">
+              <input
+                type="checkbox"
+                checked={monthOn}
+                onChange={(e) => set({ monthly: { ...(d.monthly ?? newMonthlyBlock()), off: e.target.checked ? undefined : true } })}
+              />
+              顯示當月紀錄
+            </label>
+            {monthOn && d.monthly && (
+              <StatBlockFields title="當月紀錄" block={d.monthly} totalPlaceholder="底部數字留空就不顯示" onChange={(b) => set({ monthly: { ...d.monthly, ...b } })} />
+            )}
           </div>
-        ))}
-        <div className="grid grid-cols-2 gap-2">
-          <Field name="底部標題" value={d.totalLabel} onChange={(totalLabel) => set({ totalLabel })} />
-          <Field name="底部數字" value={d.totalValue} onChange={(totalValue) => set({ totalValue })} placeholder="$277,698,917" />
-        </div>
-      </fieldset>
+        );
+        const swap = monthOn && (
+          <button key="swap" type="button" className={small} onClick={() => set({ totalFirst: !d.totalFirst || undefined })}>
+            ⇅ 對調順序（目前：{d.totalFirst ? "先累計、再當月" : "先當月、再累計"}）
+          </button>
+        );
+        return d.totalFirst ? [totalBox, swap, monthBox] : [monthBox, swap, totalBox];
+      })()}
     </div>
+  );
+}
+
+/** 一個成績框的欄位：小標、統計期間、項目／實際／目標、底部總計 */
+function StatBlockFields({ title, block, onChange, totalPlaceholder }: { title: string; block: StatBlock; onChange: (b: StatBlock) => void; totalPlaceholder: string }) {
+  const set = (patch: Partial<StatBlock>) => onChange({ ...block, ...patch });
+  const setStat = (i: number, patch: Partial<StatBlock["stats"][number]>) => set({ stats: block.stats.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
+  return (
+    <fieldset className="space-y-2">
+      <legend className={legend}>{title}</legend>
+      <Field name="小標" value={block.label} onChange={(label) => set({ label })} />
+      <DateRangeField label="統計期間" value={block.period} onChange={(period) => set({ period })} />
+      <p className="text-xs text-neutral-500">項目／實際數字／標準目標：填了目標會自動算達成率，月刊上顯示數據條。數字直接打就好，月刊會自動加千分位逗號</p>
+      {block.stats.map((s, i) => (
+        <div key={i} className="grid grid-cols-[1.2fr_1fr_1fr_3.5rem] items-center gap-2">
+          <input value={s.label} onChange={(e) => setStat(i, { label: e.target.value })} className={inputClass} />
+          <input value={s.value} placeholder="實際 86人" onChange={(e) => setStat(i, { value: e.target.value })} className={inputClass} />
+          <input value={s.target ?? ""} placeholder="目標 100人" onChange={(e) => setStat(i, { target: e.target.value })} className={inputClass} />
+          <span className="text-right text-sm tabular-nums text-neutral-500">{formatPercent(statPercent(s.value, s.target)) || "—"}</span>
+        </div>
+      ))}
+      <div className="grid grid-cols-2 gap-2">
+        <Field name="底部標題" value={block.totalLabel} onChange={(totalLabel) => set({ totalLabel })} />
+        <Field name="底部數字" value={block.totalValue} onChange={(totalValue) => set({ totalValue })} placeholder={totalPlaceholder} />
+      </div>
+    </fieldset>
   );
 }
 
@@ -264,7 +307,10 @@ export function StoriesEditor({ page, onChange, members, chains, issueId }: P<St
             <MemberSelect members={members} chains={chains} value={s.refereeId} onChange={(refereeId) => up({ refereeId })} />
             <span className={label}>中間的引薦截圖</span>
             <ImageUpload issueId={issueId} label="截圖" value={s.image} onChange={(image) => up({ image })} />
-            <Field name="說明文字" rows={3} value={s.caption} onChange={(caption) => up({ caption })} />
+            <span className={label}>第二張截圖（選填，例如兩筆成交，會兩張並排）</span>
+            <ImageUpload issueId={issueId} label="第二張截圖" value={s.image2} onChange={(image2) => up({ image2 })} />
+            <Field name="成交金額（選填，只填數字）" value={s.amount ?? ""} onChange={(amount) => up({ amount })} placeholder="17114152" />
+            <Field name="說明文字（建議 50 字內）" rows={3} value={s.caption} onChange={(caption) => up({ caption })} />
             <ListTools list={d.stories} i={i} set={(stories) => set({ stories })} />
           </div>
         );
@@ -341,32 +387,92 @@ export function TrainingEditor({ page, onChange }: P<TrainingPage>) {
 export function EventsEditor({ page, onChange, issueId }: P<EventsPage>) {
   const d = page.data;
   const set = (data: Partial<EventsPage["data"]>) => onChange({ ...page, data: { ...d, ...data } });
-  const max = d.banner ? 2 : 4;
+  const { shown, scale } = eventsLayout(d);
+  const upcoming = (
+    <EventList
+      key="upcoming"
+      title="未來活動"
+      label={d.upcomingLabel ?? "未來活動＿搶先看！"}
+      onLabel={(upcomingLabel) => set({ upcomingLabel })}
+      list={d.upcoming ?? []}
+      shown={shown.upcoming}
+      onList={(upcoming) => set({ upcoming })}
+      issueId={issueId}
+      datePlaceholder="2027/01/12（二）19:00"
+    />
+  );
+  const recap = (
+    <EventList
+      key="recap"
+      title="歷史活動花絮"
+      label={d.recapLabel}
+      onLabel={(recapLabel) => set({ recapLabel })}
+      list={d.events}
+      shown={shown.recap}
+      onList={(events) => set({ events })}
+      issueId={issueId}
+      datePlaceholder="2026/11/20"
+    />
+  );
   return (
     <div className="space-y-4">
       <Field name="頁面標題" value={d.title} onChange={(title) => set({ title })} />
       <span className={label}>上方橫幅圖（選填，建議橫式 16:9）</span>
       <ImageUpload issueId={issueId} label="橫幅" value={d.banner} onChange={(banner) => set({ banner })} />
-      <Field name="活動花絮小標" value={d.recapLabel} onChange={(recapLabel) => set({ recapLabel })} />
-      <p className="text-xs text-stone-500">有橫幅時最多放 2 則活動，沒有橫幅可以放 4 則。</p>
-      {d.events.map((e, i) => {
-        const up = (patch: Partial<typeof e>) => set({ events: d.events.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
+      <p className="text-xs text-stone-500">
+        沒填活動的區塊不會出現。活動多時卡片會整體縮小（目前 {Math.round(scale * 100)}%），再放不下的會標示「不會出現在頁面上」；有橫幅時空間比較少。
+      </p>
+      {d.recapFirst ? recap : upcoming}
+      <button type="button" className={small} onClick={() => set({ recapFirst: !d.recapFirst || undefined })}>
+        ⇅ 對調順序（目前：{d.recapFirst ? "先歷史花絮、再未來活動" : "先未來活動、再歷史花絮"}）
+      </button>
+      {d.recapFirst ? upcoming : recap}
+    </div>
+  );
+}
+
+/** 一個活動區塊（未來活動／歷史活動花絮）：小標＋活動清單 */
+function EventList({
+  title,
+  label: pill,
+  onLabel,
+  list,
+  shown,
+  onList,
+  issueId,
+  datePlaceholder,
+}: {
+  title: string;
+  label: string;
+  onLabel: (v: string) => void;
+  list: EventItem[];
+  shown: number;
+  onList: (list: EventItem[]) => void;
+  issueId: string;
+  datePlaceholder: string;
+}) {
+  return (
+    <fieldset className="space-y-2">
+      <legend className={legend}>{title}</legend>
+      <Field name="小標" value={pill} onChange={onLabel} />
+      {list.map((e, i) => {
+        const up = (patch: Partial<EventItem>) => onList(list.map((x, j) => (j === i ? { ...x, ...patch } : x)));
         return (
-          <div key={i} className={`${box} ${i >= max ? "opacity-50" : ""}`}>
+          <div key={i} className={`${box} ${i >= shown ? "opacity-50" : ""}`}>
             <ImageUpload issueId={issueId} label="活動照片" value={e.photo} onChange={(photo) => up({ photo })} />
             <input value={e.title} placeholder="活動標題" onChange={(ev) => up({ title: ev.target.value })} className={inputClass} />
             <input value={e.person} placeholder="主辦人（例如 莊承翰 黃檸檬原料供應）" onChange={(ev) => up({ person: ev.target.value })} className={inputClass} />
-            <input value={e.date} placeholder="日期" onChange={(ev) => up({ date: ev.target.value })} className={inputClass} />
+            <input value={e.date} placeholder={`日期（例如 ${datePlaceholder}）`} onChange={(ev) => up({ date: ev.target.value })} className={inputClass} />
             <input value={e.place} placeholder="地點" onChange={(ev) => up({ place: ev.target.value })} className={inputClass} />
-            {i >= max && <p className="text-xs text-amber-600">超過可顯示的數量，不會出現在頁面上</p>}
-            <ListTools list={d.events} i={i} set={(events) => set({ events })} />
+            {i >= shown && <p className="text-xs text-amber-600">放不下，不會出現在頁面上（可刪掉別則、拿掉橫幅，或改放下一期）</p>}
+            <ListTools list={list} i={i} set={onList} />
           </div>
         );
       })}
-      <button type="button" className={small} onClick={() => set({ events: [...d.events, { title: "", person: "", date: "", place: "" }] })}>
-        ＋ 新增活動
+      <button type="button" className={small} onClick={() => onList([...list, { title: "", person: "", date: "", place: "" }])}>
+        ＋ 新增{title === "未來活動" ? "未來活動" : "活動花絮"}
       </button>
-    </div>
+    </fieldset>
   );
 }
 

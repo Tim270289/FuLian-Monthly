@@ -112,10 +112,9 @@ export default function IssueEditor({ issue, members, chains, colors }: Props) {
               return (
                 <li
                   key={p.id}
-                  draggable
-                  onDragStart={(e) => {
-                    setDragId(p.id);
-                    e.dataTransfer.effectAllowed = "move";
+                  // 點卡片任何地方都選這一頁（按鈕自己的動作除外）
+                  onClick={(e) => {
+                    if (!(e.target as HTMLElement).closest("[data-action]")) setSelected(p.id);
                   }}
                   onDragOver={(e) => {
                     if (!dragId) return;
@@ -129,9 +128,21 @@ export default function IssueEditor({ issue, members, chains, colors }: Props) {
                     const r = e.currentTarget.getBoundingClientRect();
                     drop(p.id, e.clientY > r.top + r.height / 2);
                   }}
-                  className={`relative flex gap-3 rounded-lg p-2 ring-1 transition ${p.id === selected ? "bg-[#fbf5e8] ring-[#b8913f] dark:bg-[#2a2418]" : "bg-white ring-stone-200 dark:bg-stone-900 dark:ring-stone-800"} ${p.hidden ? "opacity-50" : ""} ${dragId === p.id ? "opacity-40" : ""} ${line}`}
+                  className={`relative flex cursor-pointer gap-3 rounded-lg p-2 ring-1 transition ${p.id === selected ? "bg-[#fbf5e8] ring-[#b8913f] dark:bg-[#2a2418]" : "bg-white ring-stone-200 dark:bg-stone-900 dark:ring-stone-800"} ${p.hidden ? "opacity-50" : ""} ${dragId === p.id ? "opacity-40" : ""} ${line}`}
                 >
-                  <span className="-ml-1 flex w-4 shrink-0 cursor-grab select-none items-center justify-center text-lg text-stone-400 active:cursor-grabbing" title="拖曳調整順序" aria-hidden>
+                  {/* 只有按住 ⠿ 才拖曳，避免點擊時手微動被當成拖曳 */}
+                  <span
+                    draggable
+                    onDragStart={(e) => {
+                      setDragId(p.id);
+                      e.dataTransfer.effectAllowed = "move";
+                      const card = e.currentTarget.closest("li");
+                      if (card) e.dataTransfer.setDragImage(card, 20, 20);
+                    }}
+                    className="-my-2 -ml-2 flex w-6 shrink-0 cursor-grab select-none items-center justify-center rounded-l-lg text-lg text-stone-400 hover:bg-stone-100 hover:text-stone-600 active:cursor-grabbing dark:hover:bg-stone-800"
+                    title="按住拖曳調整順序"
+                    aria-hidden
+                  >
                     ⠿
                   </span>
                   <button type="button" onClick={() => setSelected(p.id)} className="shrink-0" aria-label={`編輯第 ${i + 1} 項`}>
@@ -143,7 +154,7 @@ export default function IssueEditor({ issue, members, chains, colors }: Props) {
                       {thumbs.length > 1 && <span className="ml-1 font-normal text-stone-500">×{thumbs.length} 頁</span>}
                       {drafts[p.id] && <span className="ml-1 text-xs font-normal text-amber-600">未儲存</span>}
                     </button>
-                    <div className="mt-auto flex flex-wrap gap-1 pt-1">
+                    <div data-action className="mt-auto flex flex-wrap gap-1 pt-1">
                       <button type="button" className={small} disabled={i === 0} onClick={() => run(() => movePage(issue.id, p.id, -1))}>↑</button>
                       <button type="button" className={small} disabled={i === draftPages.length - 1} onClick={() => run(() => movePage(issue.id, p.id, 1))}>↓</button>
                       <button type="button" className={small} onClick={() => run(() => savePage(issue.id, { ...p, hidden: !p.hidden }))}>{p.hidden ? "顯示" : "隱藏"}</button>

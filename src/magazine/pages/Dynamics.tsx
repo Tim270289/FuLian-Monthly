@@ -1,10 +1,19 @@
-// 模組：富聯動能（教育培訓大回顧＋累計成績），版面照 001 期第 5 頁；hideTraining 時只放累計成績
-import { formatPercent, statPercent, withCommas, type DynamicsData } from "@/lib/issue-types";
+// 模組：富聯動能（教育培訓大回顧＋當月紀錄＋累計成績），版面照 001 期第 5 頁；hideTraining 時只放成績框
+import { formatPercent, statPercent, withCommas, type DynamicsData, type StatBlock } from "@/lib/issue-types";
 import { Icon, NAVY, PageFrame, PageHeader, Pill, SERIF } from "../theme";
 
 const STAT_ICONS = ["group", "people", "check", "chart"] as const;
 
+/** 要畫的成績框，依順序：預設當月在前、累計在後 */
+export function statBlocks(data: DynamicsData): StatBlock[] {
+  const total: StatBlock = { label: data.statsLabel, period: data.period, stats: data.stats, totalLabel: data.totalLabel, totalValue: data.totalValue };
+  const monthly = data.monthly && !data.monthly.off ? data.monthly : null;
+  if (!monthly) return [total];
+  return data.totalFirst ? [total, monthly] : [monthly, total];
+}
+
 export default function DynamicsPage({ data, pageNumber }: { data: DynamicsData; pageNumber?: number }) {
+  const blocks = statBlocks(data);
   return (
     <PageFrame pageNumber={pageNumber}>
       <PageHeader title={data.title} />
@@ -52,41 +61,51 @@ export default function DynamicsPage({ data, pageNumber }: { data: DynamicsData;
             </div>
           </>
         )}
-        <div className={data.hideTraining ? "" : "mt-[36px]"}>
-          <Pill text={data.statsLabel} />
-        </div>
-        {/* 累計成績框 */}
-        <div
-          className="mx-auto mt-[40px] overflow-hidden"
-          style={{ width: 1222, borderRadius: 34, padding: 3, background: "linear-gradient(90deg,#c62828,#1d2a4b)" }}
-        >
-          <div className="overflow-hidden bg-white" style={{ borderRadius: 31 }}>
-            <p className="pt-[20px] text-center text-[26px] tracking-[0.06em] text-[#333]">{data.period}</p>
-            <div className="space-y-[6px] px-[60px] pb-[26px] pt-[8px]" style={{ fontFamily: SERIF, color: NAVY }}>
-              {data.stats.slice(0, 4).map((s, i) => (
-                <div key={i} className="flex items-center">
-                  <span className="flex w-[90px] justify-center">
-                    <Icon name={STAT_ICONS[i] ?? "chart"} size={64} color={NAVY} />
-                  </span>
-                  <span className="ml-[16px] w-[480px] whitespace-nowrap" style={{ fontSize: 58, fontWeight: 900, letterSpacing: "0.22em", lineHeight: 1.35 }}>
-                    {s.label}
-                  </span>
-                  <StatValue value={s.value} target={s.target} />
-                </div>
-              ))}
-            </div>
-            <div className="py-[16px] text-center text-white" style={{ background: "linear-gradient(90deg,#c62828,#3a2440 55%,#1d2a4b)", fontFamily: SERIF }}>
-              <div style={{ fontSize: 40, fontWeight: 700, letterSpacing: "0.3em" }}>{data.totalLabel}</div>
-              <div style={{ fontSize: 74, fontWeight: 700, letterSpacing: "0.14em", lineHeight: 1.2 }}>{withCommas(data.totalValue)}</div>
-            </div>
-          </div>
+        {/* 成績框：預設先當月、再累計；兩個框又有教育培訓時整體縮小才放得下 */}
+        <div className={`flex flex-col ${data.hideTraining ? "gap-[60px]" : "mt-[36px] gap-[30px]"}`} style={{ zoom: !data.hideTraining && blocks.length > 1 ? 0.56 : undefined }}>
+          {blocks.map((b, i) => (
+            <StatsBox key={i} block={b} />
+          ))}
         </div>
       </div>
     </PageFrame>
   );
 }
 
-/** 累計成績右側：沒填目標只顯示數字；有目標就顯示「數字／目標」、達成率與數據條 */
+/** 一個成績框：小標、期間、四個項目、底部總計（底部數字留空就不畫） */
+function StatsBox({ block }: { block: StatBlock }) {
+  return (
+    <div>
+      <Pill text={block.label} />
+      <div className="mx-auto mt-[40px] overflow-hidden" style={{ width: 1222, borderRadius: 34, padding: 3, background: "linear-gradient(90deg,#c62828,#1d2a4b)" }}>
+        <div className="overflow-hidden bg-white" style={{ borderRadius: 31 }}>
+          <p className="pt-[20px] text-center text-[26px] tracking-[0.06em] text-[#333]">{block.period}</p>
+          <div className="space-y-[6px] px-[60px] pb-[26px] pt-[8px]" style={{ fontFamily: SERIF, color: NAVY }}>
+            {block.stats.slice(0, 4).map((s, i) => (
+              <div key={i} className="flex items-center">
+                <span className="flex w-[90px] justify-center">
+                  <Icon name={STAT_ICONS[i] ?? "chart"} size={64} color={NAVY} />
+                </span>
+                <span className="ml-[16px] w-[480px] whitespace-nowrap" style={{ fontSize: 58, fontWeight: 900, letterSpacing: "0.22em", lineHeight: 1.35 }}>
+                  {s.label}
+                </span>
+                <StatValue value={s.value} target={s.target} />
+              </div>
+            ))}
+          </div>
+          {block.totalValue?.trim() && (
+            <div className="py-[16px] text-center text-white" style={{ background: "linear-gradient(90deg,#c62828,#3a2440 55%,#1d2a4b)", fontFamily: SERIF }}>
+              <div style={{ fontSize: 40, fontWeight: 700, letterSpacing: "0.3em" }}>{block.totalLabel}</div>
+              <div style={{ fontSize: 74, fontWeight: 700, letterSpacing: "0.14em", lineHeight: 1.2 }}>{withCommas(block.totalValue)}</div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** 成績框右側：沒填目標只顯示數字；有目標就顯示「數字／目標」、達成率與數據條 */
 function StatValue({ value, target }: { value: string; target?: string }) {
   const pct = statPercent(value, target);
   if (pct === null) {
