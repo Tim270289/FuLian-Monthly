@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { publishIssue, uploadIssueImage } from "@/app/admin/issues/actions";
-import { buildFontCss, capturePage, dataUrlToFile, makeCover, makeOgImage } from "@/magazine/capture";
+import { buildFontCss, capturePage, dataUrlToFile, inlineImages, makeCover, makeOgImage } from "@/magazine/capture";
 import type { RenderedPage } from "@/magazine/render";
 import { PAGE_W } from "@/magazine/theme";
 import { primaryButton } from "../ui";
@@ -38,6 +38,11 @@ export default function Publisher({ issueId, pages, disabled, published }: { iss
       await nextFrame();
       await document.fonts.ready;
       const nodes = [...document.querySelectorAll<HTMLElement>("[data-capture-page]")];
+      setProgress("載入圖片…");
+      const failed = (await Promise.all(nodes.map(inlineImages))).map((n, i) => (n ? `第 ${i + 1} 頁 ${n} 張` : "")).filter(Boolean);
+      if (failed.length && !confirm(`有圖片載入失敗：${failed.join("、")}。\n這些圖片在發布的頁面上會是空白。\n\n按「取消」停止發布（建議重新整理後再試，或到該頁重新上傳圖片）；按「確定」仍然發布。`)) {
+        throw new Error(`已停止發布：${failed.join("、")}的圖片載入失敗`);
+      }
       setProgress("準備字型…");
       const fontCss = await buildFontCss(nodes.map((n) => n.innerText).join(""));
       const urls: string[] = [];

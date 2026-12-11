@@ -30,8 +30,38 @@ export async function buildFontCss(text: string): Promise<string> {
   return `${out}\n@font-face{font-family:"FuLian Rare";src:url(${rare}) format("woff2");unicode-range:U+298B4;}`;
 }
 
+/**
+ * 轉圖前先把頁面上所有圖片換成內嵌資料並等它解碼完成，避免轉出來的頁面缺圖
+ * （畫面外的圖片可能還沒載入、Safari 第一次轉圖常漏圖）。回傳載入失敗的圖片數。
+ */
+export async function inlineImages(root: HTMLElement): Promise<number> {
+  const imgs = [...root.querySelectorAll("img")];
+  const cache = new Map<string, Promise<string>>();
+  let failed = 0;
+  await Promise.all(
+    imgs.map(async (img) => {
+      const src = img.currentSrc || img.src;
+      if (!src || src.startsWith("data:")) return;
+      try {
+        if (!cache.has(src)) cache.set(src, toDataUrl(src));
+        img.loading = "eager";
+        img.src = await cache.get(src)!;
+        await img.decode();
+      } catch {
+        failed++;
+      }
+    }),
+  );
+  return failed;
+}
+
+const isSafari = () => /Safari/.test(navigator.userAgent) && !/Chrome|Chromium|Edg/.test(navigator.userAgent);
+
 export async function capturePage(node: HTMLElement, fontEmbedCSS: string) {
-  return toJpeg(node, { width: PAGE_W, height: PAGE_H, pixelRatio: 1, quality: 0.9, backgroundColor: "#ffffff", fontEmbedCSS, cacheBust: false });
+  const options = { width: PAGE_W, height: PAGE_H, pixelRatio: 1, quality: 0.9, backgroundColor: "#ffffff", fontEmbedCSS, cacheBust: false };
+  // Safari 第一次畫常缺圖，先暖身一次
+  if (isSafari()) await toJpeg(node, options);
+  return toJpeg(node, options);
 }
 
 export function dataUrlToFile(dataUrl: string, name: string) {
