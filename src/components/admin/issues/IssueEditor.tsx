@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { memo, useDeferredValue, useMemo, useOptimistic, useState, useTransition, type ReactNode } from "react";
-import { addPage, deleteIssue, deletePage, movePage, reorderPage, savePage, unpublishIssue, updateIssueMeta, type Result } from "@/app/admin/issues/actions";
+import { addPage, deleteIssue, deletePage, movePage, reorderPage, savePage, unpublishIssue, updateIssueMeta, uploadIssueImage, type Result } from "@/app/admin/issues/actions";
 import { MODULES, moduleLabel, movePageBefore, type IssuePage, type OnlineIssue } from "@/lib/issue-types";
 import type { Member } from "@/lib/members";
+import { packPage, unpackPage, type PageTransfer } from "@/lib/page-transfer";
 import { renderIssuePages, type RenderedPage } from "@/magazine/render";
 import { cardClass, inputClass, primaryButton, secondaryButton } from "../ui";
 import { BackCoverEditor, CoverEditor, DynamicsEditor, EventsEditor, GraduatesEditor, LeadershipEditor, RenewalsEditor, StoriesEditor, TalksEditor, TrainingEditor } from "./ModuleEditors";
@@ -193,7 +194,7 @@ export default function IssueEditor({ issue, members, chains, colors }: Props) {
               <div className="flex items-center justify-between">
                 <h2 className="text-lg font-semibold text-stone-900 dark:text-stone-100">{moduleLabel(page.module)}</h2>
                 <div className="flex gap-2">
-                  <CopyPaste page={page} onPaste={change} />
+                  <CopyPaste page={page} onPaste={change} members={members} issueId={issue.id} />
                   {drafts[page.id] && (
                     <button type="button" className={secondaryButton} onClick={() =>
                         setDrafts((d) => {
@@ -294,20 +295,22 @@ function MetaEditor({ issue }: { issue: OnlineIssue }) {
   );
 }
 
-/** 複製／貼上這一頁的內容（JSON）：把測試版做好的頁面搬到正式版，貼上後按儲存才會存 */
-function CopyPaste({ page, onPaste }: { page: IssuePage; onPaste: (p: IssuePage) => void }) {
+/** 複製／貼上這一頁的內容（JSON）：把測試版做好的頁面搬到正式版（會員用姓名對回、圖片重新上傳），貼上後按儲存才會存 */
+function CopyPaste({ page, onPaste, members, issueId }: { page: IssuePage; onPaste: (p: IssuePage) => void; members: Member[]; issueId: string }) {
   const [msg, setMsg] = useState<string | null>(null);
-  const flash = (m: string) => {
+  const flash = (m: string, ms = 2500) => {
     setMsg(m);
-    setTimeout(() => setMsg(null), 2500);
+    setTimeout(() => setMsg(null), ms);
   };
   async function copy() {
-    // 不帶 id、隱藏狀態，只帶模組種類與內容（圖片頁是 image，其他是 data）
-    const text = JSON.stringify({ fulianPage: 1, ...page, id: undefined, hidden: undefined });
+    // 帶模組種類與內容，再加上會員姓名（貼上時用姓名對回會員）與本機圖片本身
+    flash("複製中…", 60000);
+    const text = JSON.stringify(await packPage(page, members));
     try {
       await navigator.clipboard.writeText(text);
-      flash("已複製");
+      flash("已複製（含會員與圖片）");
     } catch {
+      flash("");
       prompt("請手動複製下面的內容：", text);
     }
   }
@@ -320,16 +323,32 @@ function CopyPaste({ page, onPaste }: { page: IssuePage; onPaste: (p: IssuePage)
     }
     if (!text.includes("fulianPage")) text = prompt("貼上從另一個網站「複製這頁內容」的文字：") ?? "";
     if (!text) return;
+    let parsed: PageTransfer;
     try {
-      const { fulianPage, ...parsed } = JSON.parse(text) as { fulianPage?: number; module?: string; data?: unknown };
-      if (!fulianPage || typeof parsed.module !== "string") throw new Error();
-      if (parsed.module !== page.module) return alert(`複製的是「${moduleLabel(parsed.module as IssuePage["module"])}」，跟這一頁「${moduleLabel(page.module)}」不同，請到同一種頁面貼上`);
-      if (!confirm("用貼上的內容取代這一頁？（按儲存後才會存起來）")) return;
-      onPaste({ ...parsed, id: page.id, hidden: page.hidden } as IssuePage);
-      flash("已貼上，記得按儲存");
+      parsed = JSON.parse(text) as PageTransfer;
+      if (!parsed.fulianPage || typeof parsed.module !== "string") throw new Error();
     } catch {
-      alert("看不懂貼上的內容，請重新在另一邊按「複製這頁內容」");
+      return alert("看不懂貼上的內容，請重新在另一邊按「複製這頁內容」");
     }
+    if (parsed.module !== page.module) return alert(`複製的是「${moduleLabel(parsed.module as IssuePage["module"])}」，跟這一頁「${moduleLabel(page.module)}」不同，請到同一種頁面貼上`);
+    if (!confirm("用貼上的內容取代這一頁？（按儲存後才會存起來）")) return;
+    const n = Object.keys(parsed.images ?? {}).length;
+    flash(n ? `上傳 ${n} 張圖片中…` : "貼上中…", 120000);
+    const upload = async (file: File) => {
+      const fd = new FormData();
+      fd.set("issueId", issueId);
+      fd.set("file", file);
+      const r = await uploadIssueImage(fd);
+      return r.url ?? null;
+    };
+    const { page: next, missingNames, failedImages } = await unpackPage(parsed, page, members, upload);
+    onPaste(next);
+    flash("已貼上，記得按儲存", 4000);
+    const notes = [
+      missingNames.length ? `這邊的會員名單找不到：${missingNames.join("、")}（已留空，請手動選）` : "",
+      failedImages ? `${failedImages} 張圖片上傳失敗，請手動重新上傳` : "",
+    ].filter(Boolean);
+    if (notes.length) alert(notes.join("\n"));
   }
   return (
     <>
