@@ -1,6 +1,6 @@
 // 活動情報的排版計算：未來活動、歷史活動花絮兩區，卡片多時整體等比縮小，太小就少放幾張
 // 編輯器也用這份計算，提示哪些活動放不下
-import type { EventItem, EventsData } from "@/lib/issue-types";
+import { eventBanners, type EventItem, type EventsData } from "@/lib/issue-types";
 
 const AREA_H = 1713; // 內容區（頁首下緣 287 到 2000）
 const BANNER_H = 731; // 橫幅 685＋下方間距
@@ -23,7 +23,7 @@ export function eventsLayout(data: EventsData): EventsLayout {
     const live = secs.filter((s) => s.items.length > 0);
     const n = live.reduce((a, s) => a + s.items.length, 0);
     if (n === 0) return 1;
-    const h = AREA_H - (data.banner ? BANNER_H : 0) - live.length * HEADER_H - (live.length - 1) * SECTION_GAP;
+    const h = AREA_H - (eventBanners(data).length ? BANNER_H : 0) - live.length * HEADER_H - (live.length - 1) * SECTION_GAP;
     return Math.min(1, h / (n * CARD_H + (n - live.length) * CARD_GAP));
   };
   // 放不下就從張數最多的區塊最後面拿掉，直到縮放不小於 MIN_SCALE

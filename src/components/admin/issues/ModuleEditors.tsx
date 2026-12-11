@@ -1,11 +1,12 @@
 "use client";
 
 import type { BackCoverPage, CoverPage, DynamicsPage, EventItem, StatBlock, EventsPage, Graduate, GraduatesPage, LeadershipPage, RenewalsPage, StoriesPage, TalksPage, TrainingPage } from "@/lib/issue-types";
-import { formatPercent, newMonthlyBlock, statPercent } from "@/lib/issue-types";
+import { eventBanners, eventPhotos, formatPercent, MAX_BANNERS, MAX_EVENT_PHOTOS, newMonthlyBlock, statPercent } from "@/lib/issue-types";
 import type { Member } from "@/lib/members";
 import { inputClass, secondaryButton } from "../ui";
 import DateRangeField, { DateField } from "./DateRangeField";
 import ImageUpload from "./ImageUpload";
+import MultiImageUpload from "./MultiImageUpload";
 import MemberSelect from "./MemberSelect";
 import { eventsLayout } from "@/magazine/events-layout";
 
@@ -417,8 +418,33 @@ export function EventsEditor({ page, onChange, issueId }: P<EventsPage>) {
   return (
     <div className="space-y-4">
       <Field name="頁面標題" value={d.title} onChange={(title) => set({ title })} />
-      <span className={label}>上方橫幅圖（選填，建議橫式 16:9）</span>
-      <ImageUpload issueId={issueId} label="橫幅" value={d.banner} onChange={(banner) => set({ banner })} />
+      <fieldset className="space-y-2">
+        <legend className={legend}>上方橫幅圖（選填，最多 {MAX_BANNERS} 張並排，高度固定、自動裁切）</legend>
+        {(() => {
+          const banners = eventBanners(d);
+          const setBanners = (next: { src: string; caption?: string }[]) => set({ banner: undefined, banners: next });
+          return (
+            <>
+              <MultiImageUpload
+                issueId={issueId}
+                label="橫幅"
+                max={MAX_BANNERS}
+                value={banners.map((b) => b.src)}
+                onChange={(srcs) => setBanners(srcs.map((src) => ({ src, caption: banners.find((b) => b.src === src)?.caption })))}
+              />
+              {banners.map((b, i) => (
+                <input
+                  key={b.src}
+                  value={b.caption ?? ""}
+                  placeholder={`第 ${i + 1} 張的標題（選填，照片右下角的色塊）`}
+                  onChange={(e) => setBanners(banners.map((x, j) => (j === i ? { ...x, caption: e.target.value } : x)))}
+                  className={inputClass}
+                />
+              ))}
+            </>
+          );
+        })()}
+      </fieldset>
       <p className="text-xs text-stone-500">
         沒填活動的區塊不會出現。活動多時卡片會整體縮小（目前 {Math.round(scale * 100)}%），再放不下的會標示「不會出現在頁面上」；有橫幅時空間比較少。
       </p>
@@ -459,7 +485,7 @@ function EventList({
         const up = (patch: Partial<EventItem>) => onList(list.map((x, j) => (j === i ? { ...x, ...patch } : x)));
         return (
           <div key={i} className={`${box} ${i >= shown ? "opacity-50" : ""}`}>
-            <ImageUpload issueId={issueId} label="活動照片" value={e.photo} onChange={(photo) => up({ photo })} />
+            <MultiImageUpload issueId={issueId} label="活動照片" max={MAX_EVENT_PHOTOS} value={eventPhotos(e)} onChange={(photos) => up({ photo: undefined, photos })} />
             <input value={e.title} placeholder="活動標題" onChange={(ev) => up({ title: ev.target.value })} className={inputClass} />
             <input value={e.person} placeholder="主辦人（例如 莊承翰 黃檸檬原料供應）" onChange={(ev) => up({ person: ev.target.value })} className={inputClass} />
             <input value={e.date} placeholder={`日期（例如 ${datePlaceholder}）`} onChange={(ev) => up({ date: ev.target.value })} className={inputClass} />

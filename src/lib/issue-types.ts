@@ -102,10 +102,18 @@ export type TalksData = { title: string; talks: { memberId: string; date: string
 /** 近期主題專講（最多 4 場；沒海報就顯示 Coming Up＋講者照片） */
 export type TalksPage = { id: string; module: "talks"; hidden?: boolean; data: TalksData };
 
-export type EventItem = { photo?: string; title: string; person: string; date: string; place: string };
+/** photos：活動照片（最多 4 張）；photo：舊資料的單張照片，顯示時排在最前面 */
+export type EventItem = { photo?: string; photos?: string[]; title: string; person: string; date: string; place: string };
+export const MAX_EVENT_PHOTOS = 4;
+export const MAX_BANNERS = 3;
+export const eventBanners = (d: EventsData) => [...(d.banner ? [{ src: d.banner }] : []), ...(d.banners ?? [])].slice(0, MAX_BANNERS);
+export const eventPhotos = (e: EventItem) => [e.photo, ...(e.photos ?? [])].filter((x): x is string => !!x).slice(0, MAX_EVENT_PHOTOS);
 export type EventsData = {
   title: string;
+  /** 舊資料的單張橫幅（顯示時排在最前面） */
   banner?: string;
+  /** 橫幅圖（最多 3 張並排、固定高度）；caption 有填就在照片右下角壓標題色塊 */
+  banners?: { src: string; caption?: string }[];
   /** 未來活動 */
   upcomingLabel?: string;
   upcoming?: EventItem[];
