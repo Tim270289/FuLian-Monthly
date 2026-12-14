@@ -55,26 +55,9 @@ function EventCard({ e, tone, scale }: { e: EventItem; tone: "gold" | "navy"; sc
           {e.title}
         </div>
         <div className="mt-[26px] space-y-[26px] text-[36px] leading-[1.25] tracking-[0.06em]">
-          {e.person && (
-            <div className="flex items-center gap-[24px]">
-              <Icon name="person" size={52} color="#fff" />
-              <span>{e.person}</span>
-            </div>
-          )}
-          {e.date && (
-            <div className="flex items-center gap-[24px]">
-              <Icon name="calendar" size={52} color="#fff" />
-              <span>{e.date}</span>
-            </div>
-          )}
-          {e.place && (
-            <div className="flex items-start gap-[24px]">
-              <span className="pt-[2px]">
-                <Icon name="pin" size={52} color="#fff" />
-              </span>
-              <span>{e.place}</span>
-            </div>
-          )}
+          {e.person && <InfoRow icon="person" text={e.person} />}
+          {e.date && <InfoRow icon="calendar" text={e.date} />}
+          {e.place && <InfoRow icon="pin" text={e.place} />}
         </div>
       </div>
     </div>
@@ -121,6 +104,19 @@ function CaptionBar({ text, small }: { text: string; small: boolean }) {
       }}
     >
       {text}
+    </div>
+  );
+}
+
+/** 活動資訊一列：圖示固定跟第一行文字置中對齊（文字換行時圖示不會跑到中間） */
+const LINE_H = 45; // 36px × 1.25
+function InfoRow({ icon, text }: { icon: "person" | "calendar" | "pin"; text: string }) {
+  return (
+    <div className="flex items-start gap-[24px]">
+      <span className="flex shrink-0 items-center justify-center" style={{ width: 52, height: LINE_H }}>
+        <Icon name={icon} size={46} color="#fff" />
+      </span>
+      <span className="min-w-0 flex-1">{text}</span>
     </div>
   );
 }

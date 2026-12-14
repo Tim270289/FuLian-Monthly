@@ -38,8 +38,8 @@ function RenewalCard({ item, member }: { item: Renewal; member?: Member }) {
         </div>
       </div>
       <div className="mt-[12px] text-center text-[28px] leading-[1.25] tracking-[0.12em] text-[#333]">
-        {item.sworn && <div>宣誓日 {item.sworn}</div>}
-        {item.years && <div>{item.years}</div>}
+        {item.sworn && <div className="whitespace-nowrap">宣誓日 {item.sworn}</div>}
+        {item.years && <div className="whitespace-nowrap">{item.years}</div>}
       </div>
     </div>
   );
